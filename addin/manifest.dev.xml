@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Polly Live Poll: PowerPoint content add-in (local development: https://localhost:3000)
+  Deploy: Microsoft 365 admin center → Settings → Integrated apps → Upload custom apps → this file.
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xsi:type="ContentApp">
+  <Id>7b61c603-f2e1-4ca5-865f-d61a5c3b66c6</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>OUC IT</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Polly Live Poll (dev)" />
+  <Description DefaultValue="Live audience polls on your slides: a join screen with QR code, and questions that open automatically with a countdown and live results." />
+  <IconUrl DefaultValue="https://localhost:3000/addin/icon-32.png" />
+  <HighResolutionIconUrl DefaultValue="https://localhost:3000/addin/icon-64.png" />
+  <SupportUrl DefaultValue="https://localhost:3000/" />
+  <AppDomains>
+    <AppDomain>https://localhost:3000</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Presentation" />
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="DialogApi" MinVersion="1.1" />
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://localhost:3000/addin/content" />
+    <RequestedWidth>800</RequestedWidth>
+    <RequestedHeight>450</RequestedHeight>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <AllowSnapshot>true</AllowSnapshot>
+</OfficeApp>

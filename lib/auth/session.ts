@@ -18,8 +18,12 @@ export type CurrentUser = {
   totpEnabled: boolean;
 };
 
-/** Starts a signed-in session for the user and sets the cookie. */
-export async function createSession(userId: number): Promise<void> {
+/**
+ * Starts a signed-in session for the user and sets the cookie. With `{ cookie: false }`
+ * it returns the token instead (used by the PowerPoint add-in, which sends it as a
+ * Bearer token because cookies are often blocked inside PowerPoint for the web).
+ */
+export async function createSession(userId: number, opts: { cookie?: boolean } = {}): Promise<string> {
   const token = randomToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
   const h = await headers();
@@ -33,18 +37,28 @@ export async function createSession(userId: number): Promise<void> {
   });
   // Opportunistic cleanup of this user's expired sessions.
   await db.delete(userSessions).where(and(eq(userSessions.userId, userId), lt(userSessions.expiresAt, new Date())));
-  (await cookies()).set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    expires: expiresAt,
-  });
+  if (opts.cookie !== false) {
+    (await cookies()).set(SESSION_COOKIE, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      expires: expiresAt,
+    });
+  }
+  return token;
+}
+
+/** The session token for this request: the Bearer header (add-in) or the cookie (browser). */
+async function requestToken(): Promise<string | null> {
+  const auth = (await headers()).get("authorization");
+  if (auth?.startsWith("Bearer ")) return auth.slice(7).trim() || null;
+  return (await cookies()).get(SESSION_COOKIE)?.value ?? null;
 }
 
 /** The signed-in user for this request, or null. Cached per request. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = await requestToken();
   if (!token) return null;
   const rows = await getDb()
     .select({ id: users.id, email: users.email, name: users.name, isPlatformAdmin: users.isPlatformAdmin, totpEnabledAt: users.totpEnabledAt })
@@ -56,12 +70,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return r ? { id: r.id, email: r.email, name: r.name, isPlatformAdmin: r.isPlatformAdmin, totpEnabled: r.totpEnabledAt !== null } : null;
 });
 
-/** Signs out this browser. */
+/** Signs out this browser (or the add-in, when called with its Bearer token). */
 export async function destroySession(): Promise<void> {
-  const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
+  const token = await requestToken();
   if (token) await getDb().delete(userSessions).where(eq(userSessions.id, sha256(token)));
-  jar.delete(SESSION_COOKIE);
+  (await cookies()).delete(SESSION_COOKIE);
 }
 
 /** Signs the user out everywhere (used after a password reset). */

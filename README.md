@@ -97,7 +97,36 @@ An organization always keeps at least one admin, and nobody can change their own
 4. Use **+15 s / +30 s** to add time or **Close now** to stop early. When time runs out, answers lock and the totals stay up until you click **Next question**.
 5. **End session** when done. You can still review each question's results from the console.
 
+**Presenter view:** in the console, click **Open presenter view ↗** and drag that window to the projector. Keys (presentation clickers work too): **→ / Space / Page Down** closes voting or opens the next question, **← / Page Up** reopens the previous one, **+** adds 15 seconds, **Q** shows or hides the join screen, **F** goes full screen.
+
 Live updates use Ably (`ABLY_API_KEY`). Without it, phones and the console refresh every 2 to 3 seconds instead.
+
+## PowerPoint add-in
+
+Polly's PowerPoint add-in is a box you insert on a slide (works in PowerPoint for Windows and Mac with Microsoft 365, and PowerPoint for the web).
+
+**Building a deck**
+1. Insert → Add-ins → **Polly Live Poll**. Resize the box to fill the slide.
+2. Click **Sign in to Polly** (a sign-in window opens; two-step sign-in works there too).
+3. Choose the poll and what this slide shows: the **join screen** (QR code, code and counter) or one of the poll's **questions**. Click **Save for this slide**. The choice is saved in the .pptx.
+4. Repeat on other slides. A typical deck: one join slide, then one slide per question.
+
+**During the slideshow**
+- The first Polly slide starts a session for the poll; every Polly slide in the deck shares it (and a restart within 12 hours reuses it).
+- A question **opens automatically** when its slide appears (its timer starts) and **closes when you move on**. Going back reopens it.
+- Each Polly slide uses one Ably connection, so a deck with 8 Polly slides uses 8 of the free plan's connections on top of the participants.
+
+**Trying it on your PC before it's on Vercel**
+1. Run Polly over HTTPS (Office requires it): `npm run dev:https`. The first time, allow it to install a local certificate.
+2. Load `addin/manifest.dev.xml` (it points to `https://localhost:3000`):
+   - **PowerPoint for the web:** open a presentation → Insert → Add-ins → My Add-ins → **Upload My Add-in** → choose the file.
+   - **Windows:** share a folder (e.g. `C:\polly-addins`), copy the manifest into it, then in PowerPoint: File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs → add `\\YOUR-PC\polly-addins`, tick "Show in Menu", restart PowerPoint → Insert → My Add-ins → **Shared Folder**.
+   - **Mac:** copy the manifest to `~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef/` (create the `wef` folder if needed), restart PowerPoint → Insert → My Add-ins.
+
+**Deploying to organizations (Microsoft 365 admin)**
+1. Make sure Polly is live at `https://polly.oucsda.org` (the add-in loads from there).
+2. Check the manifest: `npm run addin:validate` (uses Microsoft's online validator).
+3. The organization's Microsoft 365 admin goes to **admin.microsoft.com → Settings → Integrated apps → Upload custom apps**, chooses **Office Add-in**, uploads `addin/manifest.xml`, and picks which users get it. It can take up to 24 hours to appear in PowerPoint (Insert → Add-ins → **Admin Managed**).
 
 ## Scripts
 
@@ -110,6 +139,8 @@ Live updates use Ably (`ABLY_API_KEY`). Without it, phones and the console refre
 | `npm run db:check` | Test the MySQL connection and report server settings |
 | `npm run db:generate` | Create a new migration after editing `db/schema.ts` |
 | `npm run db:migrate` | Apply pending migrations |
+| `npm run dev:https` | Start the dev server over HTTPS (needed for the PowerPoint add-in) |
+| `npm run addin:validate` | Check `addin/manifest.xml` with Microsoft's validator |
 | `npm run create-admin` | Create or reset a platform admin account (and optionally turn off its two-step sign-in) |
 
 ## Project layout

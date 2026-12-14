@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
@@ -61,7 +61,8 @@ export const getTenantContext = cache(async (): Promise<TenantContext | null> =>
   if (user.isPlatformAdmin && !user.totpEnabled) return null; // must finish two-step setup first
   const memberships = await getMemberships(user.id);
   if (memberships.length === 0) return null;
-  const chosen = Number((await cookies()).get(TENANT_COOKIE)?.value);
+  // The add-in sends its chosen organization in a header; browsers use a cookie.
+  const chosen = Number((await headers()).get("x-polly-tenant") ?? (await cookies()).get(TENANT_COOKIE)?.value);
   const m = memberships.find((x) => x.tenantId === chosen) ?? memberships[0];
   return {
     user,

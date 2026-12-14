@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useCountdown, usePolling, useRealtime } from "@/lib/use-realtime";
 import { channels, EVENTS, type LiveResults, type PublicState } from "@/lib/live-types";
-import { sessionControlAction, type ConsoleUpdate } from "../actions";
+import { sessionControlAction } from "../actions";
+import type { ConsoleUpdate } from "@/lib/session-control";
+import { Results } from "@/components/live/Results";
 
 type QuestionItem = { id: number; number: number; prompt: string; answerType: string; timerSeconds: number | null };
 
@@ -95,6 +97,7 @@ export function HostConsole({
       <div className="page-head">
         <h1>{state.pollName}</h1>
         <div className="row">
+          <a className="btn-secondary" href={`/present/${sessionId}`} target="_blank" rel="noopener">Open presenter view ↗</a>
           <span className={`badge ${ended ? "badge-danger" : state.status === "live" ? "badge-ok" : ""}`}>
             {ended ? "Ended" : state.status === "live" ? "Live" : "Waiting to start"}
           </span>
@@ -179,7 +182,7 @@ export function HostConsole({
                 <div className="stack">
                   <h3 className="list-title">{review.q.number}. {review.q.prompt}</h3>
                   <Results
-                    q={{ id: review.q.id, number: review.q.number, total: questions.length, prompt: review.q.prompt, answerType: review.q.answerType as "yes_no", options: [], maxLength: 0, numericOnly: false, timed: false, closesAt: null, closed: true }}
+                    q={{ answerType: review.q.answerType as "yes_no" | "value_choice" | "value_text" }}
                     results={review.results}
                   />
                 </div>
@@ -223,43 +226,6 @@ export function HostConsole({
           </div>
         </section>
       </div>
-    </div>
-  );
-}
-
-function Results({ q, results }: { q: NonNullable<PublicState["question"]>; results: LiveResults | null }) {
-  const rows = results?.rows ?? [];
-  const total = results?.total ?? 0;
-  if (q.answerType === "yes_no") {
-    const yes = rows.find((r) => r.key === "yes");
-    const no = rows.find((r) => r.key === "no");
-    return (
-      <div className="yesno">
-        <div className="yesno-cell"><span className="yesno-label">Yes</span><span className="yesno-num">{yes?.count ?? 0}</span><span className="muted small">{yes?.percent ?? 0}%</span></div>
-        <div className="yesno-cell"><span className="yesno-label">No</span><span className="yesno-num">{no?.count ?? 0}</span><span className="muted small">{no?.percent ?? 0}%</span></div>
-        <div className="small muted">{total} {total === 1 ? "response" : "responses"}{results?.changed ? ` · ${results.changed} changed` : ""}</div>
-      </div>
-    );
-  }
-  return (
-    <div>
-      {rows.length === 0 ? (
-        <p className="muted">No responses yet.</p>
-      ) : (
-        <table className="list results">
-          <thead><tr><th>{q.answerType === "value_text" ? "Answer" : "Choice"}</th><th className="num">Total</th><th className="num">%</th></tr></thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.key}>
-                <td>{r.label}</td>
-                <td className="num">{r.count}</td>
-                <td className="num">{r.percent}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <p className="small muted">{total} {total === 1 ? "response" : "responses"}{results?.changed ? ` · ${results.changed} changed` : ""}</p>
     </div>
   );
 }

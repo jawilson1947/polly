@@ -10,57 +10,102 @@ export { CODE_RE, isAcceptingAnswers, normalizeCode };
 
 export type SessionRow = typeof sessions.$inferSelect;
 
-/** Starts a session for a poll: copies its questions so later edits don't change this run. */
-export async function startSession(tenantId: number, userId: number, pollId: number): Promise<number | "not_found" | "no_questions"> {
-  const db = getDb();
-  const [poll] = await db.select().from(polls).where(and(eq(polls.id, pollId), eq(polls.tenantId, tenantId))).limit(1);
-  if (!poll) return "not_found";
-  const qs = await db.select().from(questions).where(eq(questions.pollId, poll.id)).orderBy(asc(questions.position));
+type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
+type PollRow = typeof polls.$inferSelect;
+
+/** Inserts a session and its question snapshot inside an existing transaction. */
+async function insertSession(tx: Tx, tenantId: number, userId: number, poll: PollRow): Promise<number | "no_questions"> {
+  const qs = await tx.select().from(questions).where(eq(questions.pollId, poll.id)).orderBy(asc(questions.position));
   if (qs.length === 0) return "no_questions";
-  const opts = await db
+  const opts = await tx
     .select()
     .from(questionOptions)
     .innerJoin(questions, eq(questions.id, questionOptions.questionId))
     .where(eq(questions.pollId, poll.id))
     .orderBy(asc(questionOptions.position));
+  const [s] = await tx
+    .insert(sessions)
+    .values({
+      tenantId,
+      pollId: poll.id,
+      joinCode: randomCode(),
+      status: "lobby",
+      registrationMode: poll.registrationMode,
+      startedBy: userId,
+      startedAt: new Date(),
+    })
+    .$returningId();
+  await tx.insert(sessionQuestions).values(
+    qs.map((q, i) => ({
+      sessionId: s.id,
+      questionId: q.id,
+      position: i + 1,
+      prompt: q.prompt,
+      answerType: q.answerType,
+      timerEnabled: q.timerEnabled,
+      // Store the effective duration so a later change to the poll timer doesn't affect this run.
+      timerSeconds: q.timerEnabled ? (q.timerSeconds ?? poll.responseTimerSeconds) : null,
+      options:
+        q.answerType === "value_choice"
+          ? opts.filter((o) => o.question_options.questionId === q.id).map((o) => ({ id: o.question_options.id, label: o.question_options.label }))
+          : null,
+      settings: q.settings,
+    })),
+  );
+  return s.id;
+}
 
+const isDupKey = (err: unknown) =>
+  (err as { cause?: { code?: string } })?.cause?.code === "ER_DUP_ENTRY" || (err as { code?: string })?.code === "ER_DUP_ENTRY";
+
+/** Starts a session for a poll: copies its questions so later edits don't change this run. */
+export async function startSession(tenantId: number, userId: number, pollId: number): Promise<number | "not_found" | "no_questions"> {
+  const db = getDb();
+  const [poll] = await db.select().from(polls).where(and(eq(polls.id, pollId), eq(polls.tenantId, tenantId))).limit(1);
+  if (!poll) return "not_found";
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return await db.transaction((tx) => insertSession(tx, tenantId, userId, poll));
+    } catch (err) {
+      if (isDupKey(err)) continue; // join-code collision: try another code
+      throw err;
+    }
+  }
+  throw new Error("Could not generate a unique join code.");
+}
+
+/** How long an unfinished session is reused when a slideshow starts again. */
+const REUSE_HOURS = 12;
+
+/**
+ * For the PowerPoint add-in: returns the poll's session that's still running (started in
+ * the last 12 hours and not ended), or starts one. Every Polly slide in the deck calls this
+ * when the slideshow starts; the row lock makes sure they all get the same session.
+ */
+export async function getOrStartSession(tenantId: number, userId: number, pollId: number): Promise<number | "not_found" | "no_questions"> {
+  const db = getDb();
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       return await db.transaction(async (tx) => {
-        const [s] = await tx
-          .insert(sessions)
-          .values({
-            tenantId,
-            pollId: poll.id,
-            joinCode: randomCode(),
-            status: "lobby",
-            registrationMode: poll.registrationMode,
-            startedBy: userId,
-            startedAt: new Date(),
-          })
-          .$returningId();
-        await tx.insert(sessionQuestions).values(
-          qs.map((q, i) => ({
-            sessionId: s.id,
-            questionId: q.id,
-            position: i + 1,
-            prompt: q.prompt,
-            answerType: q.answerType,
-            timerEnabled: q.timerEnabled,
-            // Store the effective duration so a later change to the poll timer doesn't affect this run.
-            timerSeconds: q.timerEnabled ? (q.timerSeconds ?? poll.responseTimerSeconds) : null,
-            options:
-              q.answerType === "value_choice"
-                ? opts.filter((o) => o.question_options.questionId === q.id).map((o) => ({ id: o.question_options.id, label: o.question_options.label }))
-                : null,
-            settings: q.settings,
-          })),
-        );
-        return s.id;
+        const [poll] = await tx
+          .select()
+          .from(polls)
+          .where(and(eq(polls.id, pollId), eq(polls.tenantId, tenantId)))
+          .for("update")
+          .limit(1);
+        if (!poll) return "not_found" as const;
+        const since = new Date(Date.now() - REUSE_HOURS * 3600_000);
+        const [open] = await tx
+          .select({ id: sessions.id })
+          .from(sessions)
+          .where(and(eq(sessions.pollId, poll.id), sql`${sessions.status} <> 'ended'`, gt(sessions.createdAt, since)))
+          .orderBy(desc(sessions.id))
+          .limit(1);
+        if (open) return open.id;
+        return insertSession(tx, tenantId, userId, poll);
       });
-    } catch (err: unknown) {
-      // Retry only on a join-code collision.
-      if ((err as { cause?: { code?: string } })?.cause?.code === "ER_DUP_ENTRY" || (err as { code?: string })?.code === "ER_DUP_ENTRY") continue;
+    } catch (err) {
+      if (isDupKey(err)) continue;
       throw err;
     }
   }

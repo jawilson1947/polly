@@ -16,12 +16,16 @@ export function useRealtime(opts: {
   presenceChannel?: string;
   enterPresence?: boolean;
   watchPresence?: boolean;
+  /** Extra headers for the token request (the add-in sends its Bearer token). */
+  authHeaders?: Record<string, string>;
 }): { connected: boolean; presenceCount: number | null } {
   const [connected, setConnected] = useState(false);
   const [presenceCount, setPresenceCount] = useState<number | null>(null);
   // Keep the latest handlers without reconnecting on every render.
   const subsRef = useRef(opts.subscriptions);
   subsRef.current = opts.subscriptions;
+  const headersRef = useRef(opts.authHeaders);
+  headersRef.current = opts.authHeaders;
   const key = `${opts.authUrl}|${opts.subscriptions.map((s) => `${s.channel}:${s.event}`).join(",")}|${opts.presenceChannel}`;
 
   useEffect(() => {
@@ -31,7 +35,7 @@ export function useRealtime(opts: {
     let client: Ably.Realtime | null = null;
 
     const fetchToken = async () => {
-      const res = await fetch(authUrl, { cache: "no-store" });
+      const res = await fetch(authUrl, { cache: "no-store", headers: headersRef.current });
       if (!res.ok) throw new Error(`token ${res.status}`);
       return (await res.json()) as Ably.TokenRequest;
     };

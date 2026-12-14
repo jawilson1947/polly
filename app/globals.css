@@ -162,3 +162,56 @@ table.results td, table.results th { font-size: 1.05rem; }
 .recovery-codes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .recovery-codes code { font-size: 1rem; }
 .h2-tight { font-size: 1.15rem; margin: 0.5rem 0 0; }
+
+/* ---- Stage (presenter view and PowerPoint slides) ----
+   Sizes use container query units so the same view fits a full screen or a slide box. */
+.stage-host { container-type: size; width: 100%; height: 100%; }
+.stage { width: 100%; height: 100%; box-sizing: border-box; padding: 5cqh 6cqw; display: flex; flex-direction: column; gap: 2.5cqh; background: var(--stage-bg, #ffffff); color: var(--stage-fg, #111318); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+.stage-kicker { margin: 0; font-size: max(12px, 3cqh); font-weight: 600; color: var(--stage-muted, #5b6170); text-transform: uppercase; letter-spacing: 0.06em; }
+.stage-prompt { margin: 0; font-size: max(18px, 7cqh); line-height: 1.15; font-weight: 750; }
+.stage-top { display: flex; justify-content: space-between; align-items: center; gap: 2cqw; }
+.stage-countdown { font-size: max(16px, 7cqh); font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2.4em; text-align: center; padding: 0.1em 0.45em; border-radius: 999px; border: 3px solid var(--stage-accent, #2f5bea); color: var(--stage-accent, #2f5bea); }
+.stage-countdown-low { border-color: #c62828; color: #c62828; }
+.stage-closed { font-size: max(12px, 3cqh); font-weight: 700; padding: 0.3em 0.8em; border-radius: 999px; background: #fff4d6; color: #8a5a00; }
+.stage-footnote { margin: 0; font-size: max(11px, 2.6cqh); color: var(--stage-muted, #5b6170); }
+.stage-join-hint { margin: auto 0 0; font-size: max(10px, 2.4cqh); color: var(--stage-muted, #5b6170); }
+.stage-yesno-wrap { display: flex; flex-direction: column; gap: 2cqh; }
+.stage-yesno { display: flex; gap: 4cqw; }
+.stage-yesno-cell { flex: 1; max-width: 40cqw; display: flex; flex-direction: column; align-items: center; padding: 3cqh 2cqw; border-radius: 2cqh; border: 2px solid var(--stage-line, #dcdfe4); }
+.stage-yesno-cell .yesno-label { font-size: max(14px, 4.5cqh); font-weight: 700; }
+.stage-yesno-cell .yesno-num { font-size: max(28px, 16cqh); font-weight: 850; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stage-yesno-cell .yesno-pct { font-size: max(12px, 4cqh); color: var(--stage-muted, #5b6170); font-weight: 600; }
+.yesno-pct { font-size: 0.875rem; color: var(--muted); }
+table.stage-results { width: 100%; border-collapse: collapse; font-size: max(13px, 4.2cqh); }
+table.stage-results th { text-align: left; font-size: max(10px, 2.4cqh); color: var(--stage-muted, #5b6170); text-transform: uppercase; letter-spacing: 0.05em; padding-bottom: 1cqh; }
+table.stage-results td { padding: 1.2cqh 0; border-top: 1px solid var(--stage-line, #dcdfe4); font-weight: 600; }
+table.stage-results .num { text-align: right; width: 18cqw; font-variant-numeric: tabular-nums; }
+.stage-join { flex-direction: row; align-items: center; gap: 6cqw; }
+.stage-qr { height: min(78cqh, 45cqw); aspect-ratio: 1; flex-shrink: 0; }
+.stage-qr svg { width: 100%; height: 100%; display: block; }
+.stage-join-text { display: flex; flex-direction: column; gap: 2cqh; min-width: 0; }
+.stage-instructions { margin: 0; font-size: max(12px, min(4cqh, 2.6cqw)); }
+.stage-code { margin: 0; font-size: max(24px, min(16cqh, 7.5cqw)); font-weight: 850; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; line-height: 1; }
+.stage-count { margin: 0; font-size: max(13px, 4.5cqh); color: var(--stage-muted, #5b6170); }
+.stage-count strong { color: var(--stage-fg, #111318); font-size: 1.4em; }
+.stage-waiting { justify-content: center; }
+
+/* ---- Full-screen presenter ---- */
+.presenter { position: fixed; inset: 0; background: #fff; }
+.presenter-bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 0.5rem; align-items: center; justify-content: center; padding: 0.5rem; background: rgba(17,19,24,0.85); color: #fff; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s; }
+.presenter:hover .presenter-bar, .presenter-bar:focus-within { opacity: 1; }
+.presenter-bar button { font: inherit; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 0.35rem 0.7rem; cursor: pointer; }
+.presenter-bar kbd { font: inherit; opacity: 0.7; margin-left: 0.3rem; }
+.presenter-status { position: fixed; top: 0.6rem; right: 0.8rem; font-size: 0.8rem; color: #8a8f99; }
+
+/* ---- PowerPoint add-in ---- */
+.addin-root { position: fixed; inset: 0; background: #fff; color: #111318; overflow: auto; }
+.addin-stage { position: absolute; inset: 0; }
+.addin-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem; color: #5b6170; font-size: 0.95rem; gap: 0.25rem; }
+.addin-msg p { margin: 0; }
+.addin-panel { padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.92rem; }
+.addin-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.addin-user { color: #5b6170; font-size: 0.85rem; }
+.addin-form { display: flex; flex-direction: column; gap: 0.7rem; max-width: 34rem; }
+.addin-form select { width: 100%; }
+.stage-compact { padding: 4cqh 5cqw; }

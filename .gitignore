@@ -50,3 +50,5 @@ desktop.ini
 !.vscode/settings.json
 *.swp
 .claude/settings.local.json
+
+certificates
