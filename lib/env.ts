@@ -1,0 +1,32 @@
+import { z } from "zod";
+
+/**
+ * Server-side environment, validated lazily so `next build` works without secrets.
+ * Call `serverEnv()` inside request handlers or scripts, never at module top level.
+ */
+const schema = z.object({
+  MYSQL_HOST: z.string().min(1, "MYSQL_HOST is required"),
+  MYSQL_PORT: z.coerce.number().int().positive().default(3306),
+  MYSQL_USER: z.string().min(1, "MYSQL_USER is required"),
+  MYSQL_PASSWORD: z.string().min(1, "MYSQL_PASSWORD is required"),
+  MYSQL_DATABASE: z.string().min(1).default("polly"),
+  MYSQL_SSL: z.enum(["required", "required-no-verify", "off"]).default("required"),
+  MYSQL_SSL_CA: z.string().optional(),
+  ABLY_API_KEY: z.string().optional(),
+  APP_URL: z.string().url().default("https://polly.oucsda.org"),
+});
+
+export type ServerEnv = z.infer<typeof schema>;
+
+let cached: ServerEnv | undefined;
+
+export function serverEnv(): ServerEnv {
+  if (cached) return cached;
+  const parsed = schema.safeParse(process.env);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Invalid server environment: ${problems}`);
+  }
+  cached = parsed.data;
+  return cached;
+}

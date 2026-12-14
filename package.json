@@ -1,0 +1,42 @@
+{
+  "name": "polly",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive audience polling for Microsoft PowerPoint",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jawilson1947/polly.git"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:check": "tsx --env-file=.env.local scripts/db-check.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts"
+  },
+  "dependencies": {
+    "ably": "^2.30.0",
+    "drizzle-orm": "^0.45.4",
+    "mysql2": "^3.26.6",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
