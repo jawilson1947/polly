@@ -42,27 +42,42 @@ export async function sendEmail(msg: Message): Promise<void> {
 const escape = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-function layout(heading: string, body: string, buttonText: string, link: string, footer: string): string {
+/** Absolute URL of the logo image (emails can only show images by full address). */
+const logoUrl = () => `${serverEnv().APP_URL.replace(/\/$/, "")}/brand/polly-mark-128.png`;
+
+function layout(heading: string, body: string, buttonText: string, link: string, footer: string, extraHtml = ""): string {
   return `<!doctype html><html><body style="margin:0;background:#f4f5f7;font-family:Segoe UI,Roboto,Arial,sans-serif;color:#1a1a1a">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table width="100%" style="max-width:520px;background:#fff;border-radius:8px;padding:32px" cellpadding="0" cellspacing="0"><tr><td>
-<p style="font-size:20px;font-weight:600;margin:0 0 4px">Polly</p>
+<p style="margin:0 0 4px;font-size:22px;font-weight:900;font-family:Nunito,Segoe UI,Arial,sans-serif;color:#0F3B37"><img src="${logoUrl()}" width="30" height="30" alt="" style="vertical-align:middle;margin-right:6px;border:0">Polly</p>
 <h1 style="font-size:22px;margin:16px 0">${escape(heading)}</h1>
 <p style="font-size:15px;line-height:1.5;margin:0 0 24px">${body}</p>
-<p style="margin:0 0 24px"><a href="${escape(link)}" style="background:#2f5bea;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;display:inline-block">${escape(buttonText)}</a></p>
-<p style="font-size:13px;color:#6b6b6b;line-height:1.5;margin:0">${escape(footer)}<br>If the button doesn't work, copy this link:<br><span style="word-break:break-all">${escape(link)}</span></p>
+<p style="margin:0 0 24px"><a href="${escape(link)}" style="background:#0B7A6D;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;display:inline-block">${escape(buttonText)}</a></p>
+${extraHtml}<p style="font-size:13px;color:#6b6b6b;line-height:1.5;margin:0">${escape(footer)}<br>If the button doesn't work, copy this link:<br><span style="word-break:break-all">${escape(link)}</span></p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
-export function inviteEmail(opts: { to: string; orgName: string; role: string; inviterName: string; link: string }): Message {
+export function inviteEmail(opts: { to: string; orgName: string; role: string; inviterName: string; link: string; addinSetupUrl?: string; manifestUrl?: string }): Message {
   const roleText = opts.role === "admin" ? "an admin" : "a facilitator";
   const intro = `${opts.inviterName} invited you to join ${opts.orgName} on Polly as ${roleText}.`;
   const footer = "This invitation expires in 7 days.";
+  // Organization admins also get the PowerPoint add-in setup links.
+  const addin = opts.role === "admin" && opts.addinSetupUrl && opts.manifestUrl;
+  const addinText = addin
+    ? `\n\nUsing PowerPoint? Your Microsoft 365 admin installs the Polly add-in once for your organization.\nSetup steps (after you sign in): ${opts.addinSetupUrl}\nManifest file: ${opts.manifestUrl}`
+    : "";
+  const addinHtml = addin
+    ? `<div style="border-top:1px solid #e3e5e8;padding-top:20px;margin:0 0 24px">
+<p style="font-size:15px;font-weight:700;margin:0 0 8px;color:#0F3B37">Set up the PowerPoint add-in</p>
+<p style="font-size:14px;line-height:1.5;margin:0 0 8px">Polly puts polls right on your PowerPoint slides. Your Microsoft 365 admin installs the add-in once for everyone in ${escape(opts.orgName)}.</p>
+<p style="font-size:14px;line-height:1.5;margin:0"><a href="${escape(opts.addinSetupUrl!)}" style="color:#0B7A6D;font-weight:600">See the setup steps</a> (after you sign in) · <a href="${escape(opts.manifestUrl!)}" style="color:#0B7A6D;font-weight:600">Download the manifest file</a></p>
+</div>`
+    : "";
   return {
     to: opts.to,
     subject: `You're invited to ${opts.orgName} on Polly`,
-    text: `${intro}\n\nSet your password and sign in:\n${opts.link}\n\n${footer}`,
-    html: layout(`Join ${opts.orgName}`, escape(intro) + " Set a password to get started.", "Accept invitation", opts.link, footer),
+    text: `${intro}\n\nSet your password and sign in:\n${opts.link}${addinText}\n\n${footer}`,
+    html: layout(`Join ${opts.orgName}`, escape(intro) + " Set a password to get started.", "Accept invitation", opts.link, footer, addinHtml),
   };
 }
 

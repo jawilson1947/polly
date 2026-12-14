@@ -127,6 +127,7 @@ Polly's PowerPoint add-in is a box you insert on a slide (works in PowerPoint fo
 1. Make sure Polly is live at `https://polly.oucsda.org` (the add-in loads from there).
 2. Check the manifest: `npm run addin:validate` (uses Microsoft's online validator).
 3. The organization's Microsoft 365 admin goes to **admin.microsoft.com → Settings → Integrated apps → Upload custom apps**, chooses **Office Add-in**, uploads `addin/manifest.xml`, and picks which users get it. It can take up to 24 hours to appear in PowerPoint (Insert → Add-ins → **Admin Managed**).
+4. Organization admins can download the manifest and get these steps, plus a message to forward to their IT department, from **PowerPoint add-in** in the admin menu (`/admin/addin`). The manifest is served at `https://polly.oucsda.org/addin/manifest.xml`, and admin invitation emails link to both.
 
 ## Scripts
 

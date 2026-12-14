@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { normalizeCode } from "@/lib/sessions";
+import { PollyLogo } from "@/components/Logo";
 
 export const metadata = { title: "Join a poll · Polly" };
 
@@ -12,7 +13,7 @@ async function go(formData: FormData) {
 export default function JoinPage() {
   return (
     <main className="phone-card">
-      <p className="brand">Polly</p>
+      <p className="brand"><PollyLogo size={22} /></p>
       <h1>Join a poll</h1>
       <form action={go} className="stack">
         <label>

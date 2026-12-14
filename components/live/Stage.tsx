@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Results } from "./Results";
 import type { LiveSession } from "./useLiveSession";
+import { PollyLogo } from "@/components/Logo";
 
 /** Join screen: QR code, code, address and the participant counter. */
 export function JoinStage({ live, compact = false }: { live: LiveSession; compact?: boolean }) {
@@ -18,6 +19,7 @@ export function JoinStage({ live, compact = false }: { live: LiveSession; compac
     <div className={`stage stage-join ${compact ? "stage-compact" : ""}`}>
       <div className="stage-qr" dangerouslySetInnerHTML={{ __html: svg }} role="img" aria-label="QR code to join" />
       <div className="stage-join-text">
+        <span className="stage-logo"><PollyLogo size={28} /></span>
         <p className="stage-kicker">Join the poll</p>
         <p className="stage-instructions">Scan the code, or go to <strong>{host}/j</strong> and enter</p>
         <p className="stage-code">{live.state?.code}</p>

@@ -215,3 +215,20 @@ table.stage-results .num { text-align: right; width: 18cqw; font-variant-numeric
 .addin-form { display: flex; flex-direction: column; gap: 0.7rem; max-width: 34rem; }
 .addin-form select { width: 100%; }
 .stage-compact { padding: 4cqh 5cqw; }
+
+/* ---- Polly logo ---- */
+.polly-logo { display: inline-flex; align-items: center; vertical-align: middle; }
+.polly-wordmark { font-family: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif; font-weight: 900; letter-spacing: -0.01em; line-height: 1; }
+.brand .polly-logo { display: flex; }
+.landing-logo { margin: 0 0 0.75rem; }
+.stage-logo .polly-logo { gap: max(4px, 1.2cqh) !important; }
+.stage-logo svg { width: max(22px, 6.5cqh) !important; height: max(22px, 6.5cqh) !important; }
+.stage-logo .polly-wordmark { font-size: max(18px, 5.5cqh) !important; }
+
+/* ---- PowerPoint add-in setup page ---- */
+.addin-section { margin: 1rem 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.addin-section p { margin: 0; }
+.copy-box { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.copy-box textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.9rem; padding: 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); resize: vertical; }
+.lead { font-size: 1.05rem; max-width: 46rem; margin: 0 0 0.5rem; }
+.addin-section h2 { margin: 0; }

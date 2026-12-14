@@ -5,6 +5,7 @@ import { tenantMembers, tenants, users, type TenantRole } from "@/db/schema";
 import { normalizeEmail } from "@/lib/auth/crypto";
 import { issueToken } from "@/lib/auth/tokens";
 import { inviteEmail, sendEmail } from "@/lib/email";
+import { manifestPath } from "@/lib/addin-setup";
 import { appBaseUrl } from "@/lib/urls";
 
 export type InviteResult = { ok: true; created: boolean } | { ok: false; error: string };
@@ -66,5 +67,15 @@ export async function sendInvite(opts: {
   const link = opts.hasPassword
     ? `${base}/login`
     : `${base}/accept-invite?token=${encodeURIComponent(await issueToken(opts.userId, "invite"))}`;
-  await sendEmail(inviteEmail({ to: opts.email, orgName: opts.orgName, role: opts.role, inviterName: opts.inviterName, link }));
+  await sendEmail(
+    inviteEmail({
+      to: opts.email,
+      orgName: opts.orgName,
+      role: opts.role,
+      inviterName: opts.inviterName,
+      link,
+      addinSetupUrl: `${base}/admin/addin`,
+      manifestUrl: `${base}${manifestPath}`,
+    }),
+  );
 }

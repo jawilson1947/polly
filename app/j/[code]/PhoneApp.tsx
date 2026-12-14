@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCountdown, usePolling, useRealtime } from "@/lib/use-realtime";
 import { channels, EVENTS, type MyAnswer, type PublicState } from "@/lib/live-types";
+import { PollyLogo } from "@/components/Logo";
 
 const STORAGE_KEY = "polly_device";
 
@@ -137,14 +138,14 @@ export function PhoneApp({ code }: { code: string }) {
   }
 
   if (status === "loading") return <main className="phone-card"><p className="muted">Joining…</p></main>;
-  if (status === "error") return <main className="phone-card"><p className="brand">Polly</p><h1>Can&apos;t join</h1><p className="muted">{error}</p></main>;
+  if (status === "error") return <main className="phone-card"><p className="brand"><PollyLogo size={22} /></p><h1>Can&apos;t join</h1><p className="muted">{error}</p></main>;
   if (status === "register" && state) return <RegisterForm state={state} onSubmit={join} />;
   if (!state) return null;
 
   return (
     <main className="phone-card">
       <div className="phone-top">
-        <span className="brand">Polly</span>
+        <span className="brand"><PollyLogo size={20} /></span>
         <span className="muted small">{state.pollName}</span>
       </div>
 
@@ -262,7 +263,7 @@ function RegisterForm({ state, onSubmit }: { state: PublicState; onSubmit: (f: {
   const askEmail = state.registrationMode === "name_email" || state.registrationMode === "verified";
   return (
     <main className="phone-card">
-      <p className="brand">Polly</p>
+      <p className="brand"><PollyLogo size={22} /></p>
       <h1>{state.pollName}</h1>
       <p className="muted">Enter your details to take part.</p>
       <form

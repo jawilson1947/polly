@@ -5,6 +5,18 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 
 ## 2026-12-14
 
+### PowerPoint add-in setup for organizations
+- Polly now serves the add-in manifest at `/addin/manifest.xml` (download). One manifest works for every organization; people pick their organization when they sign in to the add-in. A local copy of Polly serves the development manifest instead.
+- New **PowerPoint add-in** page (`/admin/addin`) for every organization admin, linked in the admin menu: manifest download, the Microsoft 365 admin center steps, a ready-to-copy message for the organization's IT department, and how to add a poll to a slide. Facilitators don't see it.
+- Invitation emails to organization admins (including the first admin when an organization is created) now include a "Set up the PowerPoint add-in" section with links to that page and the manifest. Facilitator invitations are unchanged.
+
+### Branding: Polly parrot logo
+- Chose logo concept 2, **Polly the parrot** (teal #0E8F80, beak #F59E0B, wordmark in Nunito 900), from five concepts on the "Polly logo concepts" design canvas.
+- Logo now appears on the landing page, sign-in and two-step pages, the `/admin` and `/platform` headers, the phone (participant) pages, the join screen on slides and in the presenter view, and the PowerPoint add-in's setup panel.
+- New browser tab icon (`app/icon.svg`) and home-screen icon (`app/apple-icon.png`).
+- PowerPoint add-in icons (`public/addin/icon-*.png`) replaced with the parrot. PowerPoint may keep showing the old icon until its add-in cache clears.
+- Invitation and password-reset emails show the logo (loaded from `https://polly.oucsda.org/brand/polly-mark-128.png`, so it appears once the site is live) and use a teal button.
+
 ### Docs
 - Added **Polly Setup and Add-in Guide.docx**: local commands, super-user sign-in, installing the PowerPoint add-in (local and public), and using Polly on slides.
 - Started this changelog (`polly_changelog.md`).

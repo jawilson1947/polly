@@ -18,6 +18,7 @@ import {
 } from "@/lib/office";
 import { useLiveSession } from "@/components/live/useLiveSession";
 import { JoinStage, QuestionStage } from "@/components/live/Stage";
+import { PollyLogo } from "@/components/Logo";
 
 type Me = { user: { name: string | null; email: string }; tenants: Array<{ id: number; name: string }>; currentTenantId: number | null };
 type PollSummary = { id: number; name: string; questionCount: number };
@@ -53,6 +54,7 @@ export function AddinApp() {
   if (ready === "browser") {
     return (
       <div className="addin-msg">
+        <PollyLogo size={22} />
         <strong>Polly for PowerPoint</strong>
         <p>Open this inside PowerPoint: Insert → Add-ins → Polly Live Poll.</p>
       </div>
@@ -147,7 +149,7 @@ function EditPanel({ config, onSaved }: { config: SlideConfig | null; onSaved: (
   return (
     <div className="addin-panel">
       <div className="addin-head">
-        <strong>Polly</strong>
+        <PollyLogo size={18} />
         {authState === "signed_in" && me && (
           <span className="addin-user">
             {me.user.name ?? me.user.email} · <button className="btn-link" onClick={signOut}>Sign out</button>
