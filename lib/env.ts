@@ -14,6 +14,9 @@ const schema = z.object({
   MYSQL_SSL_CA: z.string().optional(),
   ABLY_API_KEY: z.string().optional(),
   APP_URL: z.string().url().default("https://polly.oucsda.org"),
+  SENDGRID_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().default("Polly <noreply@oucsda.org>"),
+  APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters").optional(),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

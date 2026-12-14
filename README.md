@@ -49,13 +49,55 @@ npm run db:migrate
 
 This applies the SQL in `db/migrations` (see `0000_init.sql` to review it first). It's safe to run again; already-applied migrations are skipped.
 
-### 4. Run the app
+### 4. Add an encryption key for two-step sign-in
+
+Generate a random key and add it to `.env.local` (and later to Vercel) as `APP_SECRET`:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+Keep it safe. If it changes, everyone's two-step sign-in stops working and has to be set up again.
+
+### 5. Create your platform admin account
+
+```powershell
+npm run create-admin
+```
+
+This creates `ouc-it@oucsda.org` as the platform owner and asks for a name and password (12+ characters; typing is hidden, and nothing is saved to a file). Run it again any time to reset that password; it also offers to turn off two-step sign-in if you lost your authenticator.
+
+The first time a platform admin signs in, Polly asks them to set up two-step sign-in with an authenticator app (Microsoft Authenticator, Google Authenticator, 1Password, Authy and similar) and shows 10 one-time recovery codes. After that, every sign-in asks for a 6-digit code.
+
+### 6. Run the app
 
 ```powershell
 npm run dev
 ```
 
-Open http://localhost:3000. Check http://localhost:3000/api/health. It should return `"db": { "ok": true, "tls": true }`.
+Open http://localhost:3000/login and sign in. Check http://localhost:3000/api/health. It should return `"db": { "ok": true, "tls": true }`.
+
+Without `SENDGRID_API_KEY`, invitation and reset emails are printed in the terminal running `npm run dev` instead of being sent, so you can copy the links while testing.
+
+## Who can do what
+
+| Role | Where | Can |
+|---|---|---|
+| Platform admin (you) | `/platform` | Create organizations, invite their first admin, suspend or reactivate organizations; add or remove platform admins and reset their two-step sign-in (**Platform admins** page) |
+| Admin | `/admin` | Everything a facilitator can, plus invite users, change roles, remove users |
+| Facilitator | `/admin` | Create, edit, duplicate and delete the organization's polls |
+
+An organization always keeps at least one admin, and nobody can change their own role or remove themselves.
+
+## Running a live session
+
+1. Open a poll and click **Start live session**. The console shows a QR code, the join code and the participant counter.
+2. Participants scan the QR code (or go to `/j` and type the code). Anonymous polls need no details; other polls ask for a name, or name and email.
+3. Click **Start question 1**. Phones show the question and the countdown. Answers update the totals on the console as they arrive, and a participant can change their answer until the question closes.
+4. Use **+15 s / +30 s** to add time or **Close now** to stop early. When time runs out, answers lock and the totals stay up until you click **Next question**.
+5. **End session** when done. You can still review each question's results from the console.
+
+Live updates use Ably (`ABLY_API_KEY`). Without it, phones and the console refresh every 2 to 3 seconds instead.
 
 ## Scripts
 
@@ -68,6 +110,7 @@ Open http://localhost:3000. Check http://localhost:3000/api/health. It should re
 | `npm run db:check` | Test the MySQL connection and report server settings |
 | `npm run db:generate` | Create a new migration after editing `db/schema.ts` |
 | `npm run db:migrate` | Apply pending migrations |
+| `npm run create-admin` | Create or reset a platform admin account (and optionally turn off its two-step sign-in) |
 
 ## Project layout
 
@@ -103,6 +146,6 @@ Also:
 ## Deploying to Vercel
 
 1. Import `jawilson1947/polly` in Vercel (framework: Next.js).
-2. Add the variables from `.env.local` under **Settings → Environment Variables**.
+2. Add the variables from `.env.local` under **Settings → Environment Variables**, including `SENDGRID_API_KEY`, `EMAIL_FROM`, `ABLY_API_KEY` and `APP_SECRET`.
 3. Add the domain `polly.oucsda.org` under **Settings → Domains**.
 4. In Cloudflare DNS, add `CNAME polly → cname.vercel-dns.com` with the proxy **off** (grey cloud).

@@ -1,0 +1,88 @@
+import "server-only";
+import { serverEnv } from "@/lib/env";
+
+type Message = { to: string; subject: string; text: string; html: string };
+
+function parseFrom(from: string): { email: string; name?: string } {
+  const m = from.match(/^\s*(.*?)\s*<\s*([^>]+)\s*>\s*$/);
+  return m ? { name: m[1] || undefined, email: m[2] } : { email: from.trim() };
+}
+
+/**
+ * Sends an email through SendGrid's v3 API. Without SENDGRID_API_KEY (local
+ * development), the message is printed to the server console instead.
+ */
+export async function sendEmail(msg: Message): Promise<void> {
+  const env = serverEnv();
+  if (!env.SENDGRID_API_KEY) {
+    if (process.env.NODE_ENV === "production") throw new Error("SENDGRID_API_KEY is not set.");
+    console.log(`\n--- EMAIL (not sent: SENDGRID_API_KEY missing) ---\nTo: ${msg.to}\nSubject: ${msg.subject}\n\n${msg.text}\n---\n`);
+    return;
+  }
+  const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.SENDGRID_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      personalizations: [{ to: [{ email: msg.to }] }],
+      from: parseFrom(env.EMAIL_FROM),
+      subject: msg.subject,
+      content: [
+        { type: "text/plain", value: msg.text },
+        { type: "text/html", value: msg.html },
+      ],
+      tracking_settings: { click_tracking: { enable: false, enable_text: false } },
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`SendGrid error ${res.status}: ${detail.slice(0, 300)}`);
+  }
+}
+
+const escape = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+function layout(heading: string, body: string, buttonText: string, link: string, footer: string): string {
+  return `<!doctype html><html><body style="margin:0;background:#f4f5f7;font-family:Segoe UI,Roboto,Arial,sans-serif;color:#1a1a1a">
+<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table width="100%" style="max-width:520px;background:#fff;border-radius:8px;padding:32px" cellpadding="0" cellspacing="0"><tr><td>
+<p style="font-size:20px;font-weight:600;margin:0 0 4px">Polly</p>
+<h1 style="font-size:22px;margin:16px 0">${escape(heading)}</h1>
+<p style="font-size:15px;line-height:1.5;margin:0 0 24px">${body}</p>
+<p style="margin:0 0 24px"><a href="${escape(link)}" style="background:#2f5bea;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;display:inline-block">${escape(buttonText)}</a></p>
+<p style="font-size:13px;color:#6b6b6b;line-height:1.5;margin:0">${escape(footer)}<br>If the button doesn't work, copy this link:<br><span style="word-break:break-all">${escape(link)}</span></p>
+</td></tr></table></td></tr></table></body></html>`;
+}
+
+export function inviteEmail(opts: { to: string; orgName: string; role: string; inviterName: string; link: string }): Message {
+  const roleText = opts.role === "admin" ? "an admin" : "a facilitator";
+  const intro = `${opts.inviterName} invited you to join ${opts.orgName} on Polly as ${roleText}.`;
+  const footer = "This invitation expires in 7 days.";
+  return {
+    to: opts.to,
+    subject: `You're invited to ${opts.orgName} on Polly`,
+    text: `${intro}\n\nSet your password and sign in:\n${opts.link}\n\n${footer}`,
+    html: layout(`Join ${opts.orgName}`, escape(intro) + " Set a password to get started.", "Accept invitation", opts.link, footer),
+  };
+}
+
+export function resetEmail(opts: { to: string; link: string }): Message {
+  const footer = "This link expires in 1 hour. If you didn't ask to reset your password, ignore this email.";
+  return {
+    to: opts.to,
+    subject: "Reset your Polly password",
+    text: `Someone asked to reset the password for this Polly account.\n\nChoose a new password:\n${opts.link}\n\n${footer}`,
+    html: layout("Reset your password", "Someone asked to reset the password for this Polly account.", "Choose a new password", opts.link, footer),
+  };
+}
+
+export function platformAdminEmail(opts: { to: string; inviterName: string; link: string; hasPassword: boolean }): Message {
+  const intro = `${opts.inviterName} made you a Polly platform admin. Platform admins set up organizations and their users.`;
+  const footer = opts.hasPassword ? "You'll be asked to set up two-step sign-in the next time you sign in." : "This invitation expires in 7 days. You'll also set up two-step sign-in.";
+  return {
+    to: opts.to,
+    subject: "You're a Polly platform admin",
+    text: `${intro}\n\n${opts.hasPassword ? "Sign in" : "Set your password"}:\n${opts.link}\n\n${footer}`,
+    html: layout("Polly platform admin", escape(intro), opts.hasPassword ? "Sign in" : "Set your password", opts.link, footer),
+  };
+}

@@ -31,8 +31,9 @@ const updatedAt = () =>
     .default(sql`CURRENT_TIMESTAMP(3)`)
     .$onUpdate(() => new Date());
 
-export const registrationModes = ["anonymous", "name", "name_email", "verified"] as const;
-export const answerTypes = ["yes_no", "value_choice", "value_text"] as const;
+import { answerTypes, registrationModes, tenantRoles } from "../lib/constants";
+export { answerTypes, registrationModes, tenantRoles };
+export type { TenantRole } from "../lib/constants";
 
 // ---------------------------------------------------------------------------
 // Platform: plans, tenants, users
@@ -88,6 +89,13 @@ export const users = mysqlTable(
     failedLoginCount: smallint("failed_login_count", { unsigned: true }).notNull().default(0),
     lockedUntil: ts("locked_until"),
     lastLoginAt: ts("last_login_at"),
+    /** Two-step sign-in: encrypted authenticator secret (set during setup, active once enabled). */
+    totpSecretEnc: varchar("totp_secret_enc", { length: 255 }),
+    totpEnabledAt: ts("totp_enabled_at"),
+    /** Last accepted time step, so a code can't be used twice. */
+    totpLastStep: bigint("totp_last_step", { mode: "number" }),
+    /** SHA-256 hashes of unused one-time recovery codes. */
+    recoveryCodes: json("recovery_codes").$type<string[]>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -136,7 +144,7 @@ export const tenantMembers = mysqlTable(
     userId: ref("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    role: mysqlEnum("role", ["owner", "admin", "facilitator", "viewer"]).notNull().default("facilitator"),
+    role: mysqlEnum("role", tenantRoles).notNull().default("facilitator"),
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.userId] }), index("tenant_members_user_idx").on(t.userId)],

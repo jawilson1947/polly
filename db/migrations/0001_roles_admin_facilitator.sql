@@ -1,0 +1,1 @@
+ALTER TABLE `tenant_members` MODIFY COLUMN `role` enum('admin','facilitator') NOT NULL DEFAULT 'facilitator';

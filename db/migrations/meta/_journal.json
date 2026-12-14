@@ -8,6 +8,20 @@
       "when": 1797147713449,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1797210919593,
+      "tag": "0001_roles_admin_facilitator",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797220365113,
+      "tag": "0002_two_step_signin",
+      "breakpoints": true
     }
   ]
 }

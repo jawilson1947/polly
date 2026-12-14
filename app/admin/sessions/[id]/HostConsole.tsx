@@ -1,0 +1,265 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCountdown, usePolling, useRealtime } from "@/lib/use-realtime";
+import { channels, EVENTS, type LiveResults, type PublicState } from "@/lib/live-types";
+import { sessionControlAction, type ConsoleUpdate } from "../actions";
+
+type QuestionItem = { id: number; number: number; prompt: string; answerType: string; timerSeconds: number | null };
+
+const TYPE_LABEL: Record<string, string> = { yes_no: "Yes / No", value_choice: "Choices", value_text: "Typed" };
+
+export function HostConsole({
+  sessionId,
+  joinUrl,
+  qrSvg,
+  questions,
+  initial,
+}: {
+  sessionId: number;
+  joinUrl: string;
+  qrSvg: string;
+  questions: QuestionItem[];
+  initial: ConsoleUpdate;
+}) {
+  const [state, setState] = useState<PublicState>(initial.state);
+  const [results, setResults] = useState<LiveResults | null>(initial.results);
+  const [joined, setJoined] = useState(initial.joined);
+  const [offset, setOffset] = useState(initial.state.serverNow - Date.now());
+  const [pending, startTransition] = useTransition();
+  const autoClosedFor = useRef<number | null>(null);
+  const [review, setReview] = useState<{ q: QuestionItem; results: LiveResults | null } | null>(null);
+  const showReview = async (x: QuestionItem) => {
+    const res = await fetch(`/api/sessions/${sessionId}/live?q=${x.id}`, { cache: "no-store" });
+    if (res.ok) setReview({ q: x, results: (await res.json()).results });
+  };
+
+  const applyState = useCallback((s: PublicState) => {
+    setOffset(s.serverNow - Date.now());
+    setState(s);
+    setResults((r) => (r && s.question && r.sessionQuestionId === s.question.id ? r : null));
+  }, []);
+  const applyResults = useCallback((r: LiveResults) => {
+    setResults((cur) => (state.question && r.sessionQuestionId !== state.question.id ? cur : r));
+  }, [state.question]);
+
+  const apply = (u: ConsoleUpdate | null) => {
+    if (!u) return;
+    applyState(u.state);
+    setResults(u.results);
+    setJoined(u.joined);
+  };
+
+  const live = useRealtime({
+    authUrl: `/api/realtime/token?host=1&session=${sessionId}`,
+    subscriptions: [
+      { channel: channels.state(sessionId), event: EVENTS.state, onMessage: (d) => applyState(d as PublicState) },
+      { channel: channels.results(sessionId), event: EVENTS.results, onMessage: (d) => applyResults(d as LiveResults) },
+    ],
+    presenceChannel: channels.state(sessionId),
+    watchPresence: true,
+  });
+
+  const refresh = useCallback(async () => {
+    const res = await fetch(`/api/sessions/${sessionId}/live`, { cache: "no-store" });
+    if (res.ok) apply(await res.json());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId]);
+  // Without Ably, poll for results every 2 s; the joined count refreshes every 10 s either way.
+  usePolling(refresh, live.connected ? 10000 : 2000, state.status !== "ended");
+
+  const q = state.question;
+  const secondsLeft = useCountdown(q && !q.closed ? q.closesAt : null, offset);
+  const accepting = !!q && !q.closed && (secondsLeft === null || secondsLeft > 0);
+
+  const run = (cmd: Parameters<typeof sessionControlAction>[1]) =>
+    startTransition(async () => {
+      apply(await sessionControlAction(sessionId, cmd));
+    });
+
+  // When the countdown reaches zero, lock the question (the server also refuses late answers on its own).
+  useEffect(() => {
+    if (q && q.timed && !q.closed && secondsLeft === 0 && autoClosedFor.current !== q.id) {
+      autoClosedFor.current = q.id;
+      run({ op: "close", onlyIfExpired: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsLeft, q?.id, q?.closed]);
+
+  const next = q ? questions.find((x) => x.number === q.number + 1) : questions[0];
+  const ended = state.status === "ended";
+  const counted = live.presenceCount;
+
+  return (
+    <div className="console">
+      <div className="page-head">
+        <h1>{state.pollName}</h1>
+        <div className="row">
+          <span className={`badge ${ended ? "badge-danger" : state.status === "live" ? "badge-ok" : ""}`}>
+            {ended ? "Ended" : state.status === "live" ? "Live" : "Waiting to start"}
+          </span>
+          {!ended && (
+            <button
+              className="btn-danger"
+              disabled={pending}
+              onClick={() => {
+                if (window.confirm("End this session? Participants will see that it has ended.")) run({ op: "end" });
+              }}
+            >
+              End session
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="console-grid">
+        <aside className="card stack join-card">
+          <div className="qr" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-label="QR code to join" role="img" />
+          <div className="center">
+            <div className="join-code">{state.code}</div>
+            <div className="small muted break">{joinUrl}</div>
+          </div>
+          <div className="counter">
+            <div>
+              <div className="counter-num" aria-live="polite">{counted ?? joined}</div>
+              <div className="small muted">{counted !== null ? "connected now" : "joined"}</div>
+            </div>
+            {counted !== null && (
+              <div>
+                <div className="counter-num counter-secondary">{joined}</div>
+                <div className="small muted">joined</div>
+              </div>
+            )}
+          </div>
+          <p className="small muted center">{live.connected ? "Live updates on" : "Live updates unavailable, refreshing every 2 seconds"}</p>
+        </aside>
+
+        <section className="stack">
+          {q ? (
+            <div className="card stack current-q">
+              <div className="q-meta">
+                <span className="muted small">Question {q.number} of {q.total}</span>
+                {q.timed && accepting && secondsLeft !== null && (
+                  <span className={`countdown countdown-lg ${secondsLeft <= 5 ? "countdown-low" : ""}`}>{secondsLeft}s</span>
+                )}
+                {!accepting && <span className="badge badge-warn">Closed</span>}
+                {accepting && !q.timed && <span className="badge">Open, no timer</span>}
+              </div>
+              <h2 className="current-prompt">{q.prompt}</h2>
+              <Results q={q} results={results} />
+              {!ended && (
+                <div className="row">
+                  {accepting && q.timed && (
+                    <>
+                      <button className="btn-secondary" disabled={pending} onClick={() => run({ op: "addTime", seconds: 15 })}>+15 s</button>
+                      <button className="btn-secondary" disabled={pending} onClick={() => run({ op: "addTime", seconds: 30 })}>+30 s</button>
+                    </>
+                  )}
+                  {accepting && (
+                    <button className="btn-secondary" disabled={pending} onClick={() => run({ op: "close" })}>
+                      {q.timed ? "Close now" : "Close question"}
+                    </button>
+                  )}
+                  {!accepting && next && (
+                    <button className="btn" disabled={pending} onClick={() => run({ op: "open", questionId: next.id })}>
+                      Next question →
+                    </button>
+                  )}
+                  {!accepting && !next && <span className="muted small">That was the last question.</span>}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="card stack">
+              <h2 className="current-prompt">{ended ? "Session ended" : "Waiting room"}</h2>
+              <p className="muted">
+                {ended ? "Results are saved. Choose a question below to see its results." : "Show the QR code or the code above. When people have joined, start the first question."}
+              </p>
+              {ended && review && (
+                <div className="stack">
+                  <h3 className="list-title">{review.q.number}. {review.q.prompt}</h3>
+                  <Results
+                    q={{ id: review.q.id, number: review.q.number, total: questions.length, prompt: review.q.prompt, answerType: review.q.answerType as "yes_no", options: [], maxLength: 0, numericOnly: false, timed: false, closesAt: null, closed: true }}
+                    results={review.results}
+                  />
+                </div>
+              )}
+              {!ended && next && (
+                <div>
+                  <button className="btn" disabled={pending} onClick={() => run({ op: "open", questionId: next.id })}>
+                    Start question 1
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="card">
+            <h3 className="list-title">Questions</h3>
+            <ol className="q-list">
+              {questions.map((x) => {
+                const current = q?.id === x.id;
+                return (
+                  <li key={x.id} className={current ? "q-current" : ""}>
+                    <span className="grow">
+                      <strong>{x.number}.</strong> {x.prompt}
+                      <span className="small muted"> · {TYPE_LABEL[x.answerType]} · {x.timerSeconds ? `${x.timerSeconds} s` : "no timer"}</span>
+                    </span>
+                    {!ended && !current && (
+                      <button className="btn-link small" disabled={pending} onClick={() => run({ op: "open", questionId: x.id })}>
+                        Open
+                      </button>
+                    )}
+                    {current && <span className="badge">{accepting ? "Open" : "Showing results"}</span>}
+                    {ended && (
+                      <button className="btn-link small" onClick={() => showReview(x)}>
+                        Results
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Results({ q, results }: { q: NonNullable<PublicState["question"]>; results: LiveResults | null }) {
+  const rows = results?.rows ?? [];
+  const total = results?.total ?? 0;
+  if (q.answerType === "yes_no") {
+    const yes = rows.find((r) => r.key === "yes");
+    const no = rows.find((r) => r.key === "no");
+    return (
+      <div className="yesno">
+        <div className="yesno-cell"><span className="yesno-label">Yes</span><span className="yesno-num">{yes?.count ?? 0}</span><span className="muted small">{yes?.percent ?? 0}%</span></div>
+        <div className="yesno-cell"><span className="yesno-label">No</span><span className="yesno-num">{no?.count ?? 0}</span><span className="muted small">{no?.percent ?? 0}%</span></div>
+        <div className="small muted">{total} {total === 1 ? "response" : "responses"}{results?.changed ? ` · ${results.changed} changed` : ""}</div>
+      </div>
+    );
+  }
+  return (
+    <div>
+      {rows.length === 0 ? (
+        <p className="muted">No responses yet.</p>
+      ) : (
+        <table className="list results">
+          <thead><tr><th>{q.answerType === "value_text" ? "Answer" : "Choice"}</th><th className="num">Total</th><th className="num">%</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key}>
+                <td>{r.label}</td>
+                <td className="num">{r.count}</td>
+                <td className="num">{r.percent}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className="small muted">{total} {total === 1 ? "response" : "responses"}{results?.changed ? ` · ${results.changed} changed` : ""}</p>
+    </div>
+  );
+}
