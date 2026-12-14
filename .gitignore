@@ -52,3 +52,5 @@ desktop.ini
 .claude/settings.local.json
 
 certificates
+# Local shared-folder catalog for sideloading the PowerPoint add-in
+polly_addins/
