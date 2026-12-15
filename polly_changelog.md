@@ -5,6 +5,14 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 
 ## 2026-12-14
 
+### Slide themes: match the PowerPoint deck
+- Each Polly slide now has a **Look** setting in the add-in: **Match this deck** (the default for new slides) or one of six Polly themes (Polly, Midnight, Slate, Sunrise, Forest, High contrast). A preview shows the colors and title font before you save.
+- **Match this deck** reads the slide's theme colors, its background color (when it's a solid fill) and its title font, using PowerPoint's API 1.10. Text and accent colors are picked so they stay readable on the background. Picture and gradient backgrounds use the theme's background color instead.
+- The colors are saved in the presentation when you click **Save for this slide**, so the slideshow uses them on any computer. PowerPoint versions without API 1.10 start new slides on Polly's look and say so if you choose Match this deck.
+- The **presenter view** uses the colors and title font saved from the deck (the join-screen slide's look; otherwise the first Polly slide shown). Sessions started from the website keep Polly's look.
+- The QR code now sits on a white tile so it scans on dark backgrounds. Join codes and big result numbers use the accent color.
+- Database: migration `0003_session_theme` adds `sessions.theme`. Run `npm run db:migrate`.
+
 ### PowerPoint add-in setup for organizations
 - Polly now serves the add-in manifest at `/addin/manifest.xml` (download). One manifest works for every organization; people pick their organization when they sign in to the add-in. A local copy of Polly serves the development manifest instead.
 - New **PowerPoint add-in** page (`/admin/addin`) for every organization admin, linked in the admin menu: manifest download, the Microsoft 365 admin center steps, a ready-to-copy message for the organization's IT department, and how to add a poll to a slide. Facilitators don't see it.

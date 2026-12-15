@@ -2,6 +2,8 @@
 
 /// <reference types="office-js" />
 
+import { themeFromDeck, type BuiltInThemeId, type DeckColors, type StageTheme } from "@/lib/themes";
+
 let loading: Promise<boolean> | null = null;
 
 /**
@@ -67,7 +69,19 @@ export function getCurrentSlideId(): Promise<number | null> {
 }
 
 /** Per-slide settings, saved inside the .pptx (each Polly box on a slide has its own). */
-export type SlideConfig = { pollId: number; pollName: string; role: "join" | "question"; position: number | null; slideId: number | null };
+export type SlideConfig = {
+  pollId: number;
+  pollName: string;
+  role: "join" | "question";
+  position: number | null;
+  slideId: number | null;
+  /** "deck" matches the slide's own theme; otherwise one of Polly's themes. Missing on slides set up before themes. */
+  look?: Look;
+  /** Colors and title font read from the slide when it was saved, used when look is "deck". */
+  deckTheme?: StageTheme | null;
+};
+
+export type Look = "deck" | BuiltInThemeId;
 
 export function readSlideConfig(): SlideConfig | null {
   try {
@@ -82,6 +96,76 @@ export function saveSlideConfig(cfg: SlideConfig): Promise<boolean> {
     Office.context.document.settings.set("polly", cfg);
     Office.context.document.settings.saveAsync((r) => resolve(r.status === Office.AsyncResultStatus.Succeeded));
   });
+}
+
+// ---- Deck theme (PowerPoint API 1.10) ----
+
+/** True when this PowerPoint can read a slide's theme colors. */
+export function canReadDeckTheme(): boolean {
+  try {
+    return Office.context.requirements.isSetSupported("PowerPointApi", "1.10");
+  } catch {
+    return false;
+  }
+}
+
+const deckColorNames = ["Dark1", "Light1", "Dark2", "Light2", "Accent1", "Accent2", "Accent3", "Accent4", "Accent5", "Accent6"] as const;
+const titleTypes = ["Title", "CenterTitle"];
+
+/**
+ * Reads the selected slide's theme colors, solid background color and title font, and turns
+ * them into a stage theme. Returns null when this PowerPoint doesn't support it.
+ * The title font comes from the slide's title box, or else its layout's or slide master's.
+ */
+export async function readDeckTheme(): Promise<StageTheme | null> {
+  if (!canReadDeckTheme()) return null;
+  try {
+    return await PowerPoint.run(async (ctx) => {
+      const selected = ctx.presentation.getSelectedSlides();
+      selected.load("items");
+      await ctx.sync();
+      const slide = selected.items[0];
+      if (!slide) return null;
+
+      const results = deckColorNames.map((n) => slide.themeColorScheme.getThemeColor(n));
+      const fill = slide.background.fill;
+      fill.load("type");
+      const solid = fill.getSolidFillOrNullObject();
+      solid.load("color,transparency");
+      await ctx.sync();
+
+      const colors: Partial<DeckColors> = {};
+      deckColorNames.forEach((n, i) => {
+        colors[(n.charAt(0).toLowerCase() + n.slice(1)) as keyof DeckColors] = results[i].value;
+      });
+      const background = fill.type === "Solid" && !solid.isNullObject && (solid.transparency ?? 0) < 0.5 ? solid.color : null;
+
+      let font: string | null = null;
+      for (const shapes of [slide.shapes, slide.layout.shapes, slide.slideMaster.shapes]) {
+        try {
+          shapes.load("items/type");
+          await ctx.sync();
+          const placeholders = shapes.items.filter((s) => s.type === "Placeholder");
+          placeholders.forEach((s) => s.placeholderFormat.load("type"));
+          await ctx.sync();
+          const title = placeholders.find((s) => titleTypes.includes(s.placeholderFormat.type));
+          if (!title) continue;
+          const f = title.textFrame.textRange.font;
+          f.load("name");
+          await ctx.sync();
+          if (f.name && !f.name.startsWith("+")) {
+            font = f.name;
+            break;
+          }
+        } catch {
+          // Try the next level (layout, then slide master).
+        }
+      }
+      return themeFromDeck(colors, background, font);
+    });
+  } catch {
+    return null;
+  }
 }
 
 // ---- Sign-in token (kept in this browser's storage, never in the presentation file) ----

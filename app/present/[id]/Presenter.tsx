@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useLiveSession } from "@/components/live/useLiveSession";
 import { JoinStage, QuestionStage } from "@/components/live/Stage";
+import { ThemedStage } from "@/components/live/ThemedStage";
+import { defaultTheme } from "@/lib/themes";
 
 /**
  * Full-screen view for the projector. Keyboard (and presentation clickers):
@@ -57,10 +59,11 @@ export function Presenter({ sessionId }: { sessionId: number }) {
   if (!live.state) return <div className="presenter"><p className="presenter-status">Loading…</p></div>;
 
   return (
-    <div className="presenter">
-      <div className="stage-host">
+    <div className="presenter" style={{ background: (live.state.theme ?? defaultTheme).bg }}>
+      {/* Uses the colors and title font saved from the PowerPoint deck, when there is one. */}
+      <ThemedStage theme={live.state.theme}>
         {showJoin || (!q && !ended) ? <JoinStage live={live} /> : <QuestionStage live={live} />}
-      </div>
+      </ThemedStage>
       {!live.liveConnected && <p className="presenter-status">Refreshing every 2 s</p>}
       <div className="presenter-bar">
         <button onClick={back} disabled={!q || q.number <= 1}>◀ Previous<kbd>←</kbd></button>

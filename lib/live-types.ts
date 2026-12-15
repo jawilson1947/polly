@@ -1,4 +1,5 @@
 // Shapes shared by the server, the phone pages and the facilitator console.
+import type { StageTheme } from "@/lib/themes";
 import type { ResultRow } from "./tally";
 
 export type AnswerType = "yes_no" | "value_choice" | "value_text";
@@ -11,6 +12,8 @@ export type PublicState = {
   pollName: string;
   status: "lobby" | "live" | "ended";
   registrationMode: RegistrationMode;
+  /** Colors and title font for the presenter view; null uses Polly's look. */
+  theme: StageTheme | null;
   /** Server clock (ms since epoch) when this state was produced, for countdown sync. */
   serverNow: number;
   question: null | {

@@ -32,6 +32,7 @@ const updatedAt = () =>
     .$onUpdate(() => new Date());
 
 import { answerTypes, registrationModes, tenantRoles } from "../lib/constants";
+import type { StageTheme } from "../lib/themes";
 export { answerTypes, registrationModes, tenantRoles };
 export type { TenantRole } from "../lib/constants";
 
@@ -262,6 +263,8 @@ export const sessions = mysqlTable(
     /** Null for an untimed question. The server rejects answers after this moment. */
     questionClosesAt: ts("question_closes_at"),
     questionClosedAt: ts("question_closed_at"),
+    /** Colours and title font from the PowerPoint deck (or the Polly theme chosen there), for the presenter view. */
+    theme: json("theme").$type<StageTheme>(),
     startedBy: ref("started_by").references(() => users.id, { onDelete: "set null" }),
     startedAt: ts("started_at"),
     endedAt: ts("ended_at"),

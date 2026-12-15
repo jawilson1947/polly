@@ -4,18 +4,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   api,
   authHeaders,
+  canReadDeckTheme,
   getActiveView,
   getCurrentSlideId,
   getTenantId,
   getToken,
   loadOffice,
+  readDeckTheme,
   readSlideConfig,
   saveSlideConfig,
   setTenantId,
   setToken,
   signInWithDialog,
+  type Look,
   type SlideConfig,
 } from "@/lib/office";
+import { builtInThemes, defaultTheme, resolveLook, themeVars, type StageTheme } from "@/lib/themes";
+import { ThemedStage } from "@/components/live/ThemedStage";
 import { useLiveSession } from "@/components/live/useLiveSession";
 import { JoinStage, QuestionStage } from "@/components/live/Stage";
 import { PollyLogo } from "@/components/Logo";
@@ -76,6 +81,21 @@ function EditPanel({ config, onSaved }: { config: SlideConfig | null; onSaved: (
   const [role, setRole] = useState<string>(config ? (config.role === "join" ? "join" : `q${config.position}`) : "join");
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const deckSupported = canReadDeckTheme();
+  // New slides match the deck when this PowerPoint can read its design; slides set up
+  // before themes existed keep Polly's look.
+  const [look, setLook] = useState<Look>(config?.look ?? (config || !deckSupported ? "polly" : "deck"));
+  const [deckTheme, setDeckTheme] = useState<StageTheme | null | "loading">(config?.deckTheme ?? null);
+
+  const refreshDeckTheme = useCallback(async () => {
+    setDeckTheme("loading");
+    const t = await readDeckTheme();
+    setDeckTheme(t);
+    return t;
+  }, []);
+  useEffect(() => {
+    if (look === "deck" && deckSupported) void refreshDeckTheme();
+  }, [look, deckSupported, refreshDeckTheme]);
 
   const loadMe = useCallback(async () => {
     if (!getToken()) return setAuthState("signed_out");
@@ -129,18 +149,29 @@ function EditPanel({ config, onSaved }: { config: SlideConfig | null; onSaved: (
     setBusy(true);
     setMessage(null);
     const slideId = await getCurrentSlideId();
+    // Read the deck's colors again at save time, in case the design changed.
+    const captured = look === "deck" ? await refreshDeckTheme() : null;
     const cfg: SlideConfig = {
       pollId: detail.id,
       pollName: detail.name,
       role: role === "join" ? "join" : "question",
       position: role === "join" ? null : Number(role.slice(1)),
       slideId,
+      look,
+      deckTheme: look === "deck" ? captured ?? config?.deckTheme ?? null : null,
     };
     const ok = await saveSlideConfig(cfg);
     setBusy(false);
     if (ok) {
       onSaved(cfg);
-      setMessage({ kind: "ok", text: "Saved. Start the slideshow to go live." });
+      if (look === "deck" && !cfg.deckTheme) {
+        setMessage({
+          kind: "error",
+          text: "Saved, but this version of PowerPoint can't share the deck's colors, so the slide uses Polly's look. Save again in a current version of PowerPoint for Windows to pick them up.",
+        });
+      } else {
+        setMessage({ kind: "ok", text: "Saved. Start the slideshow to go live." });
+      }
     } else {
       setMessage({ kind: "error", text: "Couldn't save to this presentation. Try again." });
     }
@@ -212,6 +243,18 @@ function EditPanel({ config, onSaved }: { config: SlideConfig | null; onSaved: (
               </select>
             </label>
           )}
+          {detail && (
+            <label>
+              Look
+              <select value={look} onChange={(e) => setLook(e.target.value as Look)}>
+                <option value="deck">Match this deck</option>
+                {builtInThemes.map((t) => (
+                  <option key={t.id} value={t.id}>Polly theme: {t.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {detail && <LookPreview look={look} deckTheme={deckTheme} deckSupported={deckSupported} onRefresh={refreshDeckTheme} />}
           <div className="row">
             <button className="btn" onClick={save} disabled={!detail || busy}>{busy ? "Saving…" : "Save for this slide"}</button>
           </div>
@@ -227,6 +270,41 @@ function EditPanel({ config, onSaved }: { config: SlideConfig | null; onSaved: (
   );
 }
 
+/** A small sample of how the slide will look, with the deck's colors and title font. */
+function LookPreview({ look, deckTheme, deckSupported, onRefresh }: { look: Look; deckTheme: StageTheme | null | "loading"; deckSupported: boolean; onRefresh: () => void }) {
+  if (look === "deck" && deckTheme === "loading") return <p className="small muted">Reading this slide&apos;s design…</p>;
+  const theme = look === "deck" ? (deckTheme as StageTheme | null) ?? defaultTheme : resolveLook(look, null);
+  const fallback = look === "deck" && !deckTheme;
+  return (
+    <div className="look-preview-wrap">
+      <div className="look-preview" style={themeVars(theme) as React.CSSProperties} aria-label="Preview of the slide's look">
+        <span className="look-kicker">Question 1 of 3</span>
+        <span className="look-title">How did today&apos;s session go?</span>
+        <span className="look-row">
+          <span className="look-num">42</span>
+          <span className="look-muted">Yes · 68%</span>
+          <span className="look-timer">12</span>
+        </span>
+      </div>
+      <p className="small muted">
+        {look !== "deck"
+          ? "Polly's own colors."
+          : fallback
+            ? deckSupported
+              ? "Couldn't read this slide's design, so Polly's look is shown."
+              : "This version of PowerPoint can't share the deck's colors, so Polly's look is used."
+            : `Colors from this slide's design${theme.font ? `, title font ${theme.font}` : ""}.`}
+        {look === "deck" && deckSupported && (
+          <>
+            {" "}
+            <button type="button" className="btn-link small" onClick={onRefresh}>Read again</button>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Slideshow: live view, opened automatically when this slide is shown
 // ---------------------------------------------------------------------------
@@ -236,10 +314,19 @@ function ShowView({ config }: { config: SlideConfig | null }) {
   const [problem, setProblem] = useState<string | null>(null);
   const headers = useRef(authHeaders()).current;
 
+  const theme = config ? resolveLook(config.look, config.deckTheme) : defaultTheme;
+
   useEffect(() => {
     if (!config) return;
     if (!getToken()) return setProblem("Sign in to Polly on this slide while editing, then start the slideshow again.");
-    void api<{ sessionId: number }>(`/api/addin/polls/${config.pollId}/session`, { method: "POST" }).then((r) => {
+    // The theme goes to the session so the presenter view can match the deck.
+    // The join screen's slide sets it; question slides only fill it in if it's missing.
+    const body = JSON.stringify({ theme: resolveLook(config.look, config.deckTheme), primary: config.role === "join" });
+    void api<{ sessionId: number }>(`/api/addin/polls/${config.pollId}/session`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    }).then((r) => {
       if (r.ok) setSessionId(r.data.sessionId);
       else setProblem(r.status === 401 ? "Your Polly sign-in has expired. Sign in again while editing." : r.error);
     });
@@ -253,9 +340,9 @@ function ShowView({ config }: { config: SlideConfig | null }) {
   if (!sessionId || !live.state) return <div className="addin-msg">Connecting to Polly…</div>;
 
   return (
-    <div className="stage-host addin-stage">
+    <ThemedStage theme={theme} className="addin-stage">
       {config.role === "join" ? <JoinStage live={live} compact /> : <QuestionStage live={live} position={config.position ?? 1} compact />}
-    </div>
+    </ThemedStage>
   );
 }
 

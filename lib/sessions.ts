@@ -1,4 +1,5 @@
 import "server-only";
+import { sameTheme, type StageTheme } from "@/lib/themes";
 import { and, asc, count, desc, eq, gt, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { polls, questionOptions, questions, responses, sessionQuestions, sessions } from "@/db/schema";
@@ -112,6 +113,17 @@ export async function getOrStartSession(tenantId: number, userId: number, pollId
   throw new Error("Could not generate a unique join code.");
 }
 
+/**
+ * Saves the theme a PowerPoint deck uses, so the presenter view can match it.
+ * The join-screen slide (`primary`) always sets it; other slides only fill it in when it's missing.
+ */
+export async function setSessionTheme(tenantId: number, sessionId: number, theme: StageTheme, primary: boolean): Promise<void> {
+  const s = await getSession(tenantId, sessionId);
+  if (!s || (!primary && s.theme) || sameTheme(s.theme ?? null, theme)) return;
+  await getDb().update(sessions).set({ theme }).where(eq(sessions.id, s.id));
+  await publishState({ ...s, theme });
+}
+
 export async function getSession(tenantId: number, sessionId: number): Promise<SessionRow | null> {
   const [s] = await getDb()
     .select()
@@ -163,6 +175,7 @@ export async function buildPublicState(s: SessionRow): Promise<PublicState> {
     pollName: poll?.name ?? "Poll",
     status: s.status,
     registrationMode: s.registrationMode,
+    theme: s.theme ?? null,
     serverNow: now.getTime(),
     question,
   };
