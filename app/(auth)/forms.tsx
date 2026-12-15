@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { FormMessage, SubmitButton } from "@/components/forms";
+import { PasswordInput } from "@/components/PasswordInput";
 import { acceptInviteAction, forgotPasswordAction, loginAction, resetPasswordAction, verifySecondFactorAction } from "./actions";
 
 export function LoginForm({ next }: { next?: string }) {
@@ -17,7 +18,7 @@ export function LoginForm({ next }: { next?: string }) {
       </label>
       <label>
         Password
-        <input name="password" type="password" autoComplete="current-password" required />
+        <PasswordInput name="password" autoComplete="current-password" required />
       </label>
       <SubmitButton pendingText="Signing in…">Sign in</SubmitButton>
       <p className="small"><Link href="/forgot-password">Forgot your password?</Link></p>
@@ -45,11 +46,11 @@ function PasswordFields() {
     <>
       <label>
         <span>New password <span className="hint">(at least 12 characters)</span></span>
-        <input name="password" type="password" autoComplete="new-password" minLength={12} required />
+        <PasswordInput name="password" autoComplete="new-password" minLength={12} required />
       </label>
       <label>
         Confirm password
-        <input name="confirm" type="password" autoComplete="new-password" minLength={12} required />
+        <PasswordInput name="confirm" autoComplete="new-password" minLength={12} required />
       </label>
     </>
   );

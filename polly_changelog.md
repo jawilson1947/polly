@@ -5,6 +5,10 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 
 ## 2026-12-14
 
+### Show/hide password
+- Password fields on the sign-in, accept-invitation and reset-password pages have a **Show / Hide** button (eye icon) to check what was typed. It's keyboard accessible, and Edge's own reveal button is hidden so there's only one.
+- Fix: the "Polly" wordmark is now light in dark mode, so it's readable on dark pages.
+
 ### Slide themes: match the PowerPoint deck
 - Each Polly slide now has a **Look** setting in the add-in: **Match this deck** (the default for new slides) or one of six Polly themes (Polly, Midnight, Slate, Sunrise, Forest, High contrast). A preview shows the colors and title font before you save.
 - **Match this deck** reads the slide's theme colors, its background color (when it's a solid fill) and its title font, using PowerPoint's API 1.10. Text and accent colors are picked so they stay readable on the background. Picture and gradient backgrounds use the theme's background color instead.

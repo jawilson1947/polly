@@ -227,6 +227,11 @@ table.stage-results .num { text-align: right; width: 18cqw; font-variant-numeric
 .stage-logo svg { width: max(22px, 6.5cqh) !important; height: max(22px, 6.5cqh) !important; }
 .stage-logo .polly-wordmark { font-size: max(18px, 5.5cqh) !important; }
 .stage-dark .polly-wordmark { color: #FFFFFF !important; }
+/* Dark mode pages: light wordmark. Light stages (slides, presenter) keep the dark ink. */
+@media (prefers-color-scheme: dark) {
+  .polly-wordmark { color: #E8F5F2 !important; }
+  .stage-host:not(.stage-dark) .polly-wordmark { color: #0F3B37 !important; }
+}
 
 /* ---- PowerPoint add-in setup page ---- */
 .addin-section { margin: 1rem 0; display: flex; flex-direction: column; gap: 0.6rem; }
@@ -245,3 +250,16 @@ table.stage-results .num { text-align: right; width: 18cqw; font-variant-numeric
 .look-num { font-size: 1.3rem; font-weight: 850; color: var(--stage-accent); font-family: var(--stage-heading-font, inherit); }
 .look-muted { color: var(--stage-muted); font-size: 0.85rem; flex: 1; }
 .look-timer { border: 2px solid var(--stage-accent); color: var(--stage-accent); border-radius: 999px; padding: 0 0.5rem; font-weight: 800; font-size: 0.85rem; }
+
+/* ---- Password field with Show/Hide ---- */
+.password-field { position: relative; display: flex; }
+.password-field input { flex: 1; min-width: 0; padding-right: 5.2rem; }
+.password-field input::-ms-reveal { display: none; } /* Edge's own eye button; ours replaces it */
+.password-toggle {
+  position: absolute; right: 0.3rem; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.5rem;
+  border: 0; border-radius: 4px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer;
+}
+.password-toggle:hover { color: var(--fg); }
+.password-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
