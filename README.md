@@ -178,6 +178,6 @@ Also:
 ## Deploying to Vercel
 
 1. Import `jawilson1947/polly` in Vercel (framework: Next.js).
-2. Add the variables from `.env.local` under **Settings → Environment Variables**, including `SENDGRID_API_KEY`, `EMAIL_FROM`, `ABLY_API_KEY` and `APP_SECRET`.
+2. Add the variables from `.env.local` under **Settings → Environment Variables**, including `SENDGRID_API_KEY`, `EMAIL_FROM`, `ABLY_API_KEY`, `APP_SECRET`, and (for Sign in with Google) `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. In Google Cloud Console, the OAuth client's Authorized redirect URIs must include `https://polly.oucsda.org/api/auth/google/callback`.
 3. Add the domain `polly.oucsda.org` under **Settings → Domains**.
 4. In Cloudflare DNS, add `CNAME polly → cname.vercel-dns.com` with the proxy **off** (grey cloud).

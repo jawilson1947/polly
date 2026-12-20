@@ -17,6 +17,9 @@ const schema = z.object({
   SENDGRID_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("Polly <noreply@oucsda.org>"),
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters").optional(),
+  /** Optional "Sign in with Google". Both must be set for the button to appear. */
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

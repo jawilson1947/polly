@@ -3,6 +3,15 @@
 A log of each phase and change to Polly, newest first. Dates are US Central time.
 The full plan and decisions are in the claude.ai project "Polly - Interactive polling API for Power Point" (`Polly_Development_Plan.md`).
 
+## 2026-12-20
+
+### Sign in with Google
+- The sign-in page has a **Sign in with Google** button above the email and password form. It appears only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (plus `APP_SECRET`).
+- Polly stays invite-only: the Google account's verified email must match an existing Polly account. An invited person who hasn't set a password yet can sign in with Google instead (their Google name is used if they had none). Anyone else sees "There's no Polly account for that Google email."
+- Two-step sign-in still applies: accounts with it turned on enter their authenticator code after Google. Platform admins must still set up two-step sign-in.
+- Works for the PowerPoint add-in sign-in too (the `next` page is carried through Google).
+- Built with the OAuth 2.0 code flow + PKCE, state and nonce checks; no new packages. New files: `lib/auth/google.ts`, `app/api/auth/google/route.ts`, `app/api/auth/google/callback/route.ts`. No database changes.
+
 ## 2026-12-14
 
 ### Show/hide password
