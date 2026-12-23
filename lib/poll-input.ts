@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { answerTypes, registrationModes } from "./constants";
+import { answerTypes, isChoiceType, registrationModes } from "./constants";
 
 /** Limits shared by the editor UI and server validation. */
 export const LIMITS = {
@@ -27,9 +27,11 @@ export const questionInput = z
     options: z.array(optionInput).max(LIMITS.optionsMax),
     maxLength: z.coerce.number().int().min(1).max(LIMITS.typedMaxLength).default(100),
     numericOnly: z.boolean().default(false),
+    /** value_multi: most choices a participant may pick. Null means no limit. */
+    maxPicks: z.coerce.number().int().min(1, "'Pick up to' must be at least 1.").nullable().default(null),
   })
   .superRefine((q, ctx) => {
-    if (q.answerType === "value_choice") {
+    if (isChoiceType(q.answerType)) {
       if (q.options.length < LIMITS.optionsMin) {
         ctx.addIssue({ code: "custom", path: ["options"], message: `A choice question needs at least ${LIMITS.optionsMin} choices.` });
       }
@@ -42,6 +44,9 @@ export const questionInput = z
         }
         seen.add(key);
       }
+    }
+    if (q.answerType === "value_multi" && q.maxPicks !== null && q.maxPicks > q.options.length) {
+      ctx.addIssue({ code: "custom", path: ["maxPicks"], message: "'Pick up to' can't be more than the number of choices." });
     }
   });
 
@@ -67,4 +72,10 @@ export function describeIssues(error: z.ZodError): string {
 /** The effective countdown for a question, or null when it's untimed. */
 export function effectiveTimer(poll: { responseTimerSeconds: number }, q: { timerEnabled: boolean; timerSeconds: number | null }): number | null {
   return q.timerEnabled ? (q.timerSeconds ?? poll.responseTimerSeconds) : null;
+}
+
+/** The pick limit worth storing: null when there is none or it allows every choice anyway. */
+export function effectiveMaxPicks(q: { answerType: string; maxPicks?: number | null; options: unknown[] }): number | null {
+  if (q.answerType !== "value_multi" || q.maxPicks == null) return null;
+  return q.maxPicks >= q.options.length ? null : q.maxPicks;
 }

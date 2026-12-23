@@ -1,9 +1,9 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import { and, count, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { participants, responses } from "@/db/schema";
+import { participants, responseChoices, responses } from "@/db/schema";
 import { sha256 } from "@/lib/auth/crypto";
 import type { MyAnswer, RegistrationMode } from "@/lib/live-types";
 
@@ -118,15 +118,23 @@ export async function joinedCount(sessionId: number): Promise<number> {
 }
 
 export async function myAnswer(participantId: number, sessionQuestionId: number): Promise<MyAnswer> {
-  const [r] = await getDb()
-    .select({ yesNo: responses.yesNo, optionId: responses.optionId, valueRaw: responses.valueRaw })
+  const db = getDb();
+  const [r] = await db
+    .select({ id: responses.id, yesNo: responses.yesNo, optionId: responses.optionId, valueRaw: responses.valueRaw })
     .from(responses)
     .where(and(eq(responses.participantId, participantId), eq(responses.sessionQuestionId, sessionQuestionId)))
     .limit(1);
   if (!r) return null;
   if (r.yesNo !== null) return { yesNo: r.yesNo };
   if (r.optionId !== null) return { optionId: r.optionId };
-  return { value: r.valueRaw ?? "" };
+  if (r.valueRaw !== null) return { value: r.valueRaw };
+  // value_multi: the picks are stored in response_choices.
+  const picks = await db
+    .select({ optionId: responseChoices.optionId })
+    .from(responseChoices)
+    .where(eq(responseChoices.responseId, r.id))
+    .orderBy(asc(responseChoices.optionId));
+  return { optionIds: picks.map((p) => p.optionId) };
 }
 
 function browserFamily(ua?: string | null): string | null {

@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useCountdown, usePolling, useRealtime } from "@/lib/use-realtime";
-import { channels, EVENTS, type LiveResults, type PublicState } from "@/lib/live-types";
+import { channels, EVENTS, type AnswerType, type LiveResults, type PublicState } from "@/lib/live-types";
 import { sessionControlAction } from "../actions";
 import type { ConsoleUpdate } from "@/lib/session-control";
 import { Results } from "@/components/live/Results";
 
 type QuestionItem = { id: number; number: number; prompt: string; answerType: string; timerSeconds: number | null };
 
-const TYPE_LABEL: Record<string, string> = { yes_no: "Yes / No", value_choice: "Choices", value_text: "Typed" };
+const TYPE_LABEL: Record<string, string> = { yes_no: "Yes / No", value_choice: "Choices", value_multi: "Pick several", value_text: "Typed" };
 
 export function HostConsole({
   sessionId,
@@ -182,7 +182,7 @@ export function HostConsole({
                 <div className="stack">
                   <h3 className="list-title">{review.q.number}. {review.q.prompt}</h3>
                   <Results
-                    q={{ answerType: review.q.answerType as "yes_no" | "value_choice" | "value_text" }}
+                    q={{ answerType: review.q.answerType as AnswerType }}
                     results={review.results}
                   />
                 </div>

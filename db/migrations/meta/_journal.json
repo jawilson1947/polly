@@ -29,6 +29,13 @@
       "when": 1797278701791,
       "tag": "0003_session_theme",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1798005084762,
+      "tag": "0004_multi_select",
+      "breakpoints": true
     }
   ]
 }

@@ -2,11 +2,12 @@ import "server-only";
 import { sameTheme, type StageTheme } from "@/lib/themes";
 import { and, asc, count, desc, eq, gt, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { polls, questionOptions, questions, responses, sessionQuestions, sessions } from "@/db/schema";
+import { polls, questionOptions, questions, responseChoices, responses, sessionQuestions, sessions } from "@/db/schema";
 import { ablyRest } from "@/lib/realtime";
-import { choiceResults, typedResults, yesNoResults } from "@/lib/tally";
+import { choiceResults, multiChoiceResults, typedResults, yesNoResults } from "@/lib/tally";
 import { channels, EVENTS, type LiveResults, type PublicState } from "@/lib/live-types";
 import { CODE_RE, isAcceptingAnswers, normalizeCode, randomCode } from "@/lib/session-rules";
+import { isChoiceType } from "@/lib/constants";
 export { CODE_RE, isAcceptingAnswers, normalizeCode };
 
 export type SessionRow = typeof sessions.$inferSelect;
@@ -47,7 +48,7 @@ async function insertSession(tx: Tx, tenantId: number, userId: number, poll: Pol
       // Store the effective duration so a later change to the poll timer doesn't affect this run.
       timerSeconds: q.timerEnabled ? (q.timerSeconds ?? poll.responseTimerSeconds) : null,
       options:
-        q.answerType === "value_choice"
+        isChoiceType(q.answerType)
           ? opts.filter((o) => o.question_options.questionId === q.id).map((o) => ({ id: o.question_options.id, label: o.question_options.label }))
           : null,
       settings: q.settings,
@@ -163,6 +164,7 @@ export async function buildPublicState(s: SessionRow): Promise<PublicState> {
         options: q.options ?? [],
         maxLength: q.settings?.maxLength ?? 100,
         numericOnly: q.settings?.numericOnly ?? false,
+        maxPicks: q.settings?.maxPicks ?? null,
         timed: s.questionClosesAt !== null,
         closesAt: s.questionClosesAt?.getTime() ?? null,
         closed: !isAcceptingAnswers(s, now),
@@ -279,6 +281,13 @@ export async function computeResults(sessionQuestionId: number): Promise<LiveRes
       .where(eq(responses.sessionQuestionId, q.id))
       .groupBy(responses.optionId);
     rows = choiceResults(q.options ?? [], new Map(g.filter((r) => r.optionId !== null).map((r) => [r.optionId as number, r.n])));
+  } else if (q.answerType === "value_multi") {
+    const g = await db
+      .select({ optionId: responseChoices.optionId, n: count() })
+      .from(responseChoices)
+      .where(eq(responseChoices.sessionQuestionId, q.id))
+      .groupBy(responseChoices.optionId);
+    rows = multiChoiceResults(q.options ?? [], new Map(g.map((r) => [r.optionId, r.n])), total);
   } else {
     const g = await db
       .select({ key: responses.valueNormalized, label: sql<string>`MIN(${responses.valueRaw})`, n: count() })

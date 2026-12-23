@@ -1,8 +1,9 @@
 // Shapes shared by the server, the phone pages and the facilitator console.
 import type { StageTheme } from "@/lib/themes";
 import type { ResultRow } from "./tally";
+import type { answerTypes } from "./constants";
 
-export type AnswerType = "yes_no" | "value_choice" | "value_text";
+export type AnswerType = (typeof answerTypes)[number];
 export type RegistrationMode = "anonymous" | "name" | "name_email" | "verified";
 
 /** What every phone and screen may see about the session right now. */
@@ -25,6 +26,8 @@ export type PublicState = {
     options: Array<{ id: number; label: string }>;
     maxLength: number;
     numericOnly: boolean;
+    /** value_multi: most choices a participant may pick; null means no limit. */
+    maxPicks: number | null;
     timed: boolean;
     /** ms since epoch; null for an untimed question. */
     closesAt: number | null;
@@ -34,12 +37,13 @@ export type PublicState = {
 };
 
 /** A participant's own answer to the current question. */
-export type MyAnswer = { yesNo?: boolean; optionId?: number; value?: string } | null;
+export type MyAnswer = { yesNo?: boolean; optionId?: number; optionIds?: number[]; value?: string } | null;
 
 /** Live results for the facilitator console / presentation screen. */
 export type LiveResults = {
   sessionQuestionId: number;
   answerType: AnswerType;
+  /** Number of people who answered (for value_multi, percentages are of this number). */
   total: number;
   changed: number;
   rows: ResultRow[];

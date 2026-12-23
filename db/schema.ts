@@ -203,6 +203,8 @@ export type QuestionSettings = {
   maxLength?: number;
   /** value_text: accept numbers only. */
   numericOnly?: boolean;
+  /** value_multi: most choices a participant may pick; absent means no limit. */
+  maxPicks?: number;
 };
 
 export const questions = mysqlTable(
@@ -344,7 +346,7 @@ export const responses = mysqlTable(
       .references(() => participants.id, { onDelete: "cascade" }),
     /** yes_no answers. */
     yesNo: boolean("yes_no"),
-    /** value_choice answers: the option id from the session snapshot. */
+    /** value_choice answers: the option id from the session snapshot (value_multi uses response_choices). */
     optionId: ref("option_id"),
     /** value_text answers, as typed and normalized for grouping. */
     valueRaw: varchar("value_raw", { length: 500 }),
@@ -358,5 +360,29 @@ export const responses = mysqlTable(
     index("responses_question_option_idx").on(t.sessionQuestionId, t.optionId),
     index("responses_question_yesno_idx").on(t.sessionQuestionId, t.yesNo),
     index("responses_question_value_idx").on(t.sessionQuestionId, t.valueNormalized),
+  ],
+);
+
+/**
+ * value_multi answers: one row per ticked choice. The participant's row in
+ * `responses` (one per device per question) is the parent, so the number of
+ * respondents is still COUNT(responses) and choices are tallied here.
+ */
+export const responseChoices = mysqlTable(
+  "response_choices",
+  {
+    responseId: ref("response_id")
+      .notNull()
+      .references(() => responses.id, { onDelete: "cascade" }),
+    /** Copied from the parent response so tallies need one indexed query. */
+    sessionQuestionId: ref("session_question_id")
+      .notNull()
+      .references(() => sessionQuestions.id, { onDelete: "cascade" }),
+    /** Option id from the session snapshot. */
+    optionId: ref("option_id").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.responseId, t.optionId] }),
+    index("response_choices_question_option_idx").on(t.sessionQuestionId, t.optionId),
   ],
 );

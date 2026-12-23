@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   choiceResults,
   groupTypedValues,
+  multiChoiceResults,
   normalizeTypedValue,
   percentOf,
   typedResults,
@@ -68,5 +69,35 @@ describe("results", () => {
       ["Other (2)", 2],
     ]);
     expect(rows.reduce((s, r) => s + r.count, 0)).toBe(7);
+  });
+});
+
+describe("multiChoiceResults", () => {
+  const options = [
+    { id: 1, label: "Music" },
+    { id: 2, label: "Prayer" },
+    { id: 3, label: "Sermon" },
+  ];
+
+  it("gives each choice a percent of the people who answered", () => {
+    // 4 people: 3 picked Music, 2 picked Prayer, 1 picked Sermon.
+    const rows = multiChoiceResults(options, new Map([[1, 3], [2, 2], [3, 1]]), 4);
+    expect(rows.map((r) => [r.label, r.count, r.percent])).toEqual([
+      ["Music", 3, 75],
+      ["Prayer", 2, 50],
+      ["Sermon", 1, 25],
+    ]);
+    expect(rows.reduce((s, r) => s + r.percent, 0)).toBeGreaterThan(100);
+  });
+
+  it("keeps the facilitator's order and shows choices nobody picked", () => {
+    const rows = multiChoiceResults(options, new Map([[3, 1]]), 1);
+    expect(rows.map((r) => r.key)).toEqual(["1", "2", "3"]);
+    expect(rows[0]).toMatchObject({ count: 0, percent: 0 });
+    expect(rows[2]).toMatchObject({ count: 1, percent: 100 });
+  });
+
+  it("shows zeros when nobody has answered", () => {
+    expect(multiChoiceResults(options, new Map(), 0).every((r) => r.count === 0 && r.percent === 0)).toBe(true);
   });
 });

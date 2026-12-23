@@ -110,7 +110,7 @@ export function PhoneApp({ code }: { code: string }) {
   const secondsLeft = useCountdown(q && !q.closed ? q.closesAt : null, offset);
   const open = !!q && !q.closed && (secondsLeft === null || secondsLeft > 0);
 
-  async function submit(body: { yesNo?: boolean; optionId?: number; value?: string }) {
+  async function submit(body: { yesNo?: boolean; optionId?: number; optionIds?: number[]; value?: string }) {
     if (!q) return;
     setSending(true);
     setError(null);
@@ -205,18 +205,80 @@ export function PhoneApp({ code }: { code: string }) {
             </div>
           )}
 
+          {q.answerType === "value_multi" && (
+            <MultiAnswer key={q.id} q={q} answer={answer} disabled={!open || sending} onSubmit={(optionIds) => submit({ optionIds })} />
+          )}
+
           {q.answerType === "value_text" && <TypedAnswer key={q.id} q={q} answer={answer} disabled={!open || sending} onSubmit={(value) => submit({ value })} />}
 
           {error && <p className="alert alert-error" role="alert">{error}</p>}
           {!open ? (
             <p className="phone-status">{answer ? "Time's up. Your answer was counted." : "Time's up. Answers are closed."}</p>
           ) : (
-            notice && <p className="phone-status phone-status-ok" role="status">{notice}{q.answerType !== "value_text" ? ". Tap another option to change it." : ""}</p>
+            notice && (
+              <p className="phone-status phone-status-ok" role="status">
+                {notice}
+                {q.answerType === "value_multi" ? ". Change your picks and tap Update answer." : q.answerType !== "value_text" ? ". Tap another option to change it." : ""}
+              </p>
+            )
           )}
         </section>
       )}
       {!live.connected && state.status !== "ended" && <p className="small muted center">Reconnecting… updates may be delayed a few seconds.</p>}
     </main>
+  );
+}
+
+/** Pick several: tick choices, then send them together. */
+function MultiAnswer({
+  q,
+  answer,
+  disabled,
+  onSubmit,
+}: {
+  q: NonNullable<PublicState["question"]>;
+  answer: MyAnswer;
+  disabled: boolean;
+  onSubmit: (optionIds: number[]) => void;
+}) {
+  const [picked, setPicked] = useState<number[]>(answer?.optionIds ?? []);
+  const sent = answer?.optionIds ?? null;
+  const max = q.maxPicks;
+  const full = max !== null && picked.length >= max;
+  const unchanged = sent !== null && sent.length === picked.length && sent.every((id) => picked.includes(id));
+  const toggle = (id: number) =>
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : full ? p : [...p, id]));
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (picked.length > 0) onSubmit([...picked].sort((a, b) => a - b));
+      }}
+    >
+      <p className="small muted multi-hint">{max !== null ? `Pick up to ${max}.` : "Pick all that apply."}</p>
+      <div className="choice-list" role="group" aria-label="Choices">
+        {q.options.map((o) => {
+          const on = picked.includes(o.id);
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              className={`choice choice-multi ${on ? "choice-selected" : ""}`}
+              disabled={disabled || (!on && full)}
+              onClick={() => toggle(o.id)}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+      <button className="btn btn-big" disabled={disabled || picked.length === 0 || unchanged}>
+        {sent ? "Update answer" : "Submit"}
+      </button>
+    </form>
   );
 }
 

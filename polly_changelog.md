@@ -3,6 +3,15 @@
 A log of each phase and change to Polly, newest first. Dates are US Central time.
 The full plan and decisions are in the claude.ai project "Polly - Interactive polling API for Power Point" (`Polly_Development_Plan.md`).
 
+## 2026-12-22
+
+### New question type: Choices (pick several)
+- Poll editor: new answer type **Choices (pick several)**. It uses the same choice list as pick one (2 to 20 choices, no duplicates) plus an optional **Pick up to** limit (blank = any number). Switching between pick one and pick several keeps the choices.
+- Phone: choices show as checkboxes with "Pick up to N." or "Pick all that apply." Once the limit is reached the other choices are disabled. Participants tap **Submit**, and can change their picks and tap **Update answer** while the question is open. A refreshed phone shows its saved picks.
+- Results: each choice shows how many people picked it and the **% of people** who answered (so the column can add up to more than 100%). The footnote says so. Console, presenter view and PowerPoint slides all use it; the console's question list shows "Pick several".
+- Database: migration `0004_multi_select` adds `value_multi` to `questions.answer_type` and `session_questions.answer_type`, and a new `response_choices` table (one row per ticked choice; the person's row in `responses` stays the parent). The limit is stored as `settings.maxPicks`. Run `npm run db:migrate` **before** deploying.
+- Tests: `tests/answers.test.ts` (new) plus pick-several cases in `poll-input` and `tally` tests.
+
 ## 2026-12-20
 
 ### Sign in with Google

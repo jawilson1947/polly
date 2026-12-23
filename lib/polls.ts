@@ -2,7 +2,8 @@ import "server-only";
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { polls, questionOptions, questions, sessions, users } from "@/db/schema";
-import type { PollInput } from "@/lib/poll-input";
+import { effectiveMaxPicks, type PollInput } from "@/lib/poll-input";
+import { isChoiceType } from "@/lib/constants";
 
 export async function listPolls(tenantId: number) {
   const db = getDb();
@@ -58,6 +59,7 @@ export async function loadPoll(tenantId: number, pollId: number): Promise<(PollI
       timerSeconds: q.timerSeconds,
       maxLength: q.settings?.maxLength ?? 100,
       numericOnly: q.settings?.numericOnly ?? false,
+      maxPicks: q.settings?.maxPicks ?? null,
       options: opts.filter((o) => o.questionId === q.id).map((o) => ({ label: o.label })),
     })),
   };
@@ -111,10 +113,15 @@ export async function savePoll(opts: {
           answerType: q.answerType,
           timerEnabled: q.timerEnabled,
           timerSeconds: q.timerEnabled ? q.timerSeconds : null,
-          settings: q.answerType === "value_text" ? { maxLength: q.maxLength, numericOnly: q.numericOnly } : null,
+          settings:
+            q.answerType === "value_text"
+              ? { maxLength: q.maxLength, numericOnly: q.numericOnly }
+              : effectiveMaxPicks(q) !== null
+                ? { maxPicks: effectiveMaxPicks(q)! }
+                : null,
         })
         .$returningId();
-      if (q.answerType === "value_choice" && q.options.length) {
+      if (isChoiceType(q.answerType) && q.options.length) {
         await tx
           .insert(questionOptions)
           .values(q.options.map((o, j) => ({ questionId: qi.id, position: j + 1, label: o.label })));

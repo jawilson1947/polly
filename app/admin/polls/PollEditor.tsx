@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { LIMITS, type PollInput, type QuestionInput } from "@/lib/poll-input";
+import { isChoiceType } from "@/lib/constants";
 import { savePollAction } from "../actions";
 
 type Draft = PollInput;
@@ -11,6 +12,7 @@ type Q = QuestionInput;
 const TYPE_LABELS: Record<Q["answerType"], string> = {
   yes_no: "Yes / No",
   value_choice: "Choices (pick one)",
+  value_multi: "Choices (pick several)",
   value_text: "Typed answer",
 };
 
@@ -22,7 +24,7 @@ const REG_LABELS: Record<Draft["registrationMode"], string> = {
 };
 
 function newQuestion(): Q {
-  return { prompt: "", answerType: "yes_no", timerEnabled: true, timerSeconds: null, options: [], maxLength: 100, numericOnly: false };
+  return { prompt: "", answerType: "yes_no", timerEnabled: true, timerSeconds: null, options: [], maxLength: 100, numericOnly: false, maxPicks: null };
 }
 
 const EMPTY: Draft = { name: "", responseTimerSeconds: 30, registrationMode: "anonymous", questions: [newQuestion()] };
@@ -54,7 +56,7 @@ export function PollEditor({ pollId, initial }: { pollId: number | null; initial
 
   const setType = (i: number, answerType: Q["answerType"]) => {
     const q = draft.questions[i];
-    const options = answerType === "value_choice" && q.options.length === 0 ? [{ label: "" }, { label: "" }] : q.options;
+    const options = isChoiceType(answerType) && q.options.length === 0 ? [{ label: "" }, { label: "" }] : q.options;
     updateQ(i, { answerType, options });
   };
 
@@ -126,7 +128,7 @@ export function PollEditor({ pollId, initial }: { pollId: number | null; initial
             <input value={q.prompt} maxLength={500} placeholder="Type the question" onChange={(e) => updateQ(i, { prompt: e.target.value })} />
           </label>
 
-          {q.answerType === "value_choice" && (
+          {isChoiceType(q.answerType) && (
             <div className="options">
               {q.options.map((o, j) => (
                 <div key={j} className="option-row">
@@ -155,6 +157,27 @@ export function PollEditor({ pollId, initial }: { pollId: number | null; initial
                   </button>
                 </div>
               )}
+            </div>
+          )}
+
+          {q.answerType === "value_multi" && (
+            <div className="row">
+              <label className="check">
+                Pick up to
+                <input
+                  type="number"
+                  min={1}
+                  max={q.options.length}
+                  value={q.maxPicks ?? ""}
+                  placeholder="Any"
+                  aria-label="Most choices a participant may pick"
+                  onChange={(e) => updateQ(i, { maxPicks: e.target.value === "" ? null : Number(e.target.value) })}
+                  style={{ width: "5.5rem" }}
+                />
+              </label>
+              <span className="small muted">
+                {q.maxPicks ? `Participants can pick up to ${q.maxPicks} of ${q.options.length}.` : "Leave blank to let participants pick any number."}
+              </span>
             </div>
           )}
 

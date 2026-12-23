@@ -6,10 +6,12 @@ type Q = Pick<NonNullable<PublicState["question"]>, "answerType">;
 export function Results({ q, results, size = "console" }: { q: Q; results: LiveResults | null; size?: "console" | "stage" }) {
   const rows = results?.rows ?? [];
   const total = results?.total ?? 0;
+  const multi = q.answerType === "value_multi";
   const footer = (
     <p className={size === "stage" ? "stage-footnote" : "small muted"}>
-      {total} {total === 1 ? "response" : "responses"}
+      {total} {multi ? (total === 1 ? "person" : "people") : total === 1 ? "response" : "responses"}
       {results?.changed ? ` · ${results.changed} changed` : ""}
+      {multi && total > 0 ? " · people could pick more than one, so totals can add up to more than 100%" : ""}
     </p>
   );
   if (q.answerType === "yes_no") {
@@ -44,7 +46,7 @@ export function Results({ q, results, size = "console" }: { q: Q; results: LiveR
             <tr>
               <th>{q.answerType === "value_text" ? "Answer" : "Choice"}</th>
               <th className="num">Total</th>
-              <th className="num">%</th>
+              <th className="num">{multi ? "% of people" : "%"}</th>
             </tr>
           </thead>
           <tbody>

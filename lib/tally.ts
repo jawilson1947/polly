@@ -55,6 +55,22 @@ export function choiceResults(
 }
 
 /**
+ * Pick-several results in the order the facilitator entered the choices,
+ * including choices nobody picked. Each percentage is of the people who
+ * answered, so the column can add up to more than 100%.
+ */
+export function multiChoiceResults(
+  options: Array<{ id: number; label: string }>,
+  counts: Map<number, number>,
+  respondents: number,
+): ResultRow[] {
+  return options.map((o) => {
+    const count = counts.get(o.id) ?? 0;
+    return { key: String(o.id), label: o.label, count, percent: percentOf(count, respondents) };
+  });
+}
+
+/**
  * Typed-value results: grouped by normalized value, sorted by count (highest
  * first, ties alphabetical), top N shown and the rest folded into "Other".
  * `groups` maps normalized value → { label shown, count }.
