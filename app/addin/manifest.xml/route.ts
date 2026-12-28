@@ -1,19 +1,13 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { appBaseUrl } from "@/lib/urls";
+import { loadManifest } from "@/lib/addin-manifest";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Serves the PowerPoint add-in manifest so organization admins (and their
- * Microsoft 365 admins) can download it. A local copy of Polly serves the
- * development manifest, which points to https://localhost:3000.
+ * Serves the PowerPoint add-in manifest, for Microsoft 365 admins and for people
+ * who install the add-in themselves on a Mac or in PowerPoint for the web.
  */
 export async function GET() {
-  const host = new URL(await appBaseUrl()).hostname;
-  const dev = host === "localhost" || host === "127.0.0.1";
-  const file = dev ? "manifest.dev.xml" : "manifest.xml";
-  const xml = await readFile(path.join(process.cwd(), "addin", file), "utf8");
+  const { xml, dev } = await loadManifest();
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",

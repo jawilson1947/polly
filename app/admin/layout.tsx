@@ -10,10 +10,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const ctx = await getTenantContext();
   const memberships = await getMemberships(user.id);
   const nav = [{ href: "/admin", label: "Polls" }];
-  if (ctx?.role === "admin") {
-    nav.push({ href: "/admin/users", label: "Users" });
-    nav.push({ href: "/admin/addin", label: "PowerPoint add-in" });
-  }
+  if (ctx?.role === "admin") nav.push({ href: "/admin/users", label: "Users" });
+  if (ctx) nav.push({ href: "/admin/addin", label: "PowerPoint add-in" });
   if (user.isPlatformAdmin) nav.push({ href: "/platform", label: "Platform" });
   return (
     <>

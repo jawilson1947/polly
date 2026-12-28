@@ -61,16 +61,19 @@ export function inviteEmail(opts: { to: string; orgName: string; role: string; i
   const roleText = opts.role === "admin" ? "an admin" : "a facilitator";
   const intro = `${opts.inviterName} invited you to join ${opts.orgName} on Polly as ${roleText}.`;
   const footer = "This invitation expires in 7 days.";
-  // Organization admins also get the PowerPoint add-in setup links.
-  const addin = opts.role === "admin" && opts.addinSetupUrl && opts.manifestUrl;
-  const addinText = addin
-    ? `\n\nUsing PowerPoint? Your Microsoft 365 admin installs the Polly add-in once for your organization.\nSetup steps (after you sign in): ${opts.addinSetupUrl}\nManifest file: ${opts.manifestUrl}`
+  // Everyone gets the PowerPoint add-in setup link; organization admins also get the manifest for their IT department.
+  const admin = opts.role === "admin" && opts.manifestUrl;
+  const addinIntro = admin
+    ? `Your Microsoft 365 admin can install the add-in once for everyone in ${opts.orgName}, or people can install it themselves.`
+    : "If Polly isn't in your PowerPoint yet, you can install it yourself.";
+  const addinText = opts.addinSetupUrl
+    ? `\n\nUsing PowerPoint? ${addinIntro}\nSetup steps (after you sign in): ${opts.addinSetupUrl}${admin ? `\nManifest file: ${opts.manifestUrl}` : ""}`
     : "";
-  const addinHtml = addin
+  const addinHtml = opts.addinSetupUrl
     ? `<div style="border-top:1px solid #e3e5e8;padding-top:20px;margin:0 0 24px">
 <p style="font-size:15px;font-weight:700;margin:0 0 8px;color:#0F3B37">Set up the PowerPoint add-in</p>
-<p style="font-size:14px;line-height:1.5;margin:0 0 8px">Polly puts polls right on your PowerPoint slides. Your Microsoft 365 admin installs the add-in once for everyone in ${escape(opts.orgName)}.</p>
-<p style="font-size:14px;line-height:1.5;margin:0"><a href="${escape(opts.addinSetupUrl!)}" style="color:#0B7A6D;font-weight:600">See the setup steps</a> (after you sign in) · <a href="${escape(opts.manifestUrl!)}" style="color:#0B7A6D;font-weight:600">Download the manifest file</a></p>
+<p style="font-size:14px;line-height:1.5;margin:0 0 8px">Polly puts polls right on your PowerPoint slides. ${escape(addinIntro)}</p>
+<p style="font-size:14px;line-height:1.5;margin:0"><a href="${escape(opts.addinSetupUrl)}" style="color:#0B7A6D;font-weight:600">See the setup steps</a> (after you sign in)${admin ? ` · <a href="${escape(opts.manifestUrl!)}" style="color:#0B7A6D;font-weight:600">Download the manifest file</a>` : ""}</p>
 </div>`
     : "";
   return {

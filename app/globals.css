@@ -249,6 +249,11 @@ table.stage-results .num { text-align: right; width: 18cqw; font-variant-numeric
 .copy-box textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.9rem; padding: 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); resize: vertical; }
 .lead { font-size: 1.05rem; max-width: 46rem; margin: 0 0 0.5rem; }
 .addin-section h2 { margin: 0; }
+.addin-callout { margin-top: 2rem; }
+.setup-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.setup-tabs a { padding: 0.45rem 0.85rem; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); text-decoration: none; font-weight: 500; font-size: 0.95rem; }
+.setup-tabs a:hover { border-color: var(--accent); }
+.setup-tabs a[aria-current] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg)); font-weight: 600; }
 
 /* ---- Look preview in the add-in's setup panel ---- */
 .look-preview-wrap { display: flex; flex-direction: column; gap: 0.35rem; }

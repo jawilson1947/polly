@@ -3,6 +3,17 @@
 A log of each phase and change to Polly, newest first. Dates are US Central time.
 The full plan and decisions are in the claude.ai project "Polly - Interactive polling API for Power Point" (`Polly_Development_Plan.md`).
 
+## 2026-12-28
+
+### Facilitators can download and install the PowerPoint add-in
+- Microsoft 365 admin deployment only reaches people signed in with a work account in that organization. Everyone else needs another way to get Polly, so the add-in can now be downloaded from the website.
+- The **Polls** page has a "Don't see Polly in PowerPoint?" card with a download for the person's computer and a link to installation help.
+- The **PowerPoint add-in** page (`/admin/addin`) is now open to facilitators as well as admins. It has steps for Windows, Mac, PowerPoint for the web, an IT department, and running Polly without the add-in. It also says which PowerPoint versions work.
+- New **Windows setup file** (`polly-setup.cmd`, served at `/addin/setup-windows`). It saves the manifest in `%LOCALAPPDATA%\Polly\PowerPoint` and registers it under `HKCU\Software\Microsoft\Office\16.0\WEF\Developer`, for that Windows user only and without administrator rights. Running it again offers to reinstall or remove Polly. The file isn't code-signed, so Windows may show a warning.
+- Facilitator invitation emails now link to the setup page. Admin emails still link to the manifest too.
+- Tests: `tests/addin-setup.test.ts` (new). No database changes.
+- **Still to test in real PowerPoint:** Windows setup file, Mac folder method, and upload in PowerPoint for the web, each without a work account.
+
 ## 2026-12-22
 
 ### New question type: Choices (pick several)

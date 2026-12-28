@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { requireTenant } from "@/lib/auth/guards";
 import { listPolls } from "@/lib/polls";
+import { manifestPath, platformFromUserAgent, windowsSetupPath } from "@/lib/addin-setup";
 
 export const metadata = { title: "Polls · Polly" };
 
@@ -8,6 +10,7 @@ export default async function PollsPage({ searchParams }: { searchParams: Promis
   const ctx = await requireTenant();
   const { notice } = await searchParams;
   const polls = await listPolls(ctx.tenant.id);
+  const platform = platformFromUserAgent((await headers()).get("user-agent"));
   return (
     <>
       <div className="page-head">
@@ -33,6 +36,16 @@ export default async function PollsPage({ searchParams }: { searchParams: Promis
           </tbody>
         </table>
       )}
+      <section className="card addin-section addin-callout">
+        <h2 className="h2-tight">Don&apos;t see Polly in PowerPoint?</h2>
+        <p>Install the add-in yourself, with or without a Microsoft 365 work account. You can also run your polls without it.</p>
+        <p className="row">
+          <a className="btn" href={platform === "windows" ? windowsSetupPath : manifestPath} download>
+            Download add-in{platform === "windows" ? " for Windows" : platform === "mac" ? " for Mac" : ""}
+          </a>
+          <Link className="btn-secondary" href={`/admin/addin?how=${platform}`}>Installation help</Link>
+        </p>
+      </section>
     </>
   );
 }
