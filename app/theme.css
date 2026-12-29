@@ -1,0 +1,166 @@
+/*
+  Polly's master style sheet: brand colors, fonts and the look of every page.
+  To restyle the site, start with the values in :root. Layout lives in globals.css,
+  which loads first. Slides and the presenter view (.stage-*) have their own themes
+  in lib/themes.ts and aren't changed here.
+*/
+
+@font-face { font-family: "Montserrat"; src: url("/fonts/montserrat.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("/fonts/nunito-900.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --ink: #0f3b37;          /* deep teal: header, headings */
+  --ink-deep: #0a2c29;
+  --teal: #0b7a6d;         /* buttons and links */
+  --teal-dark: #086157;
+  --teal-bright: #0e8f80;  /* the parrot */
+  --amber: #f59e0b;        /* the beak: one highlight per page */
+  --mint: #edf6f4;
+  --arc: rgb(245 158 11 / 0.16);
+
+  /* Page */
+  --page: #f5faf9;
+  --bg: #ffffff;
+  --surface: var(--mint);
+  --field: #ffffff;
+  --fg: #17302d;
+  --muted: #55706c;
+  --line: #d3e4e0;
+  --accent: var(--teal);
+  --danger: #b42318; --danger-bg: #fdecea;
+  --ok: #17693a; --ok-bg: #e2f4e8;
+  --warn: #7a4f00; --warn-bg: #fff2d1;
+
+  /* Type and shape */
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Montserrat", "Inter", system-ui, sans-serif;
+  --radius: 8px;
+  --radius-lg: 14px;
+  font-family: var(--font-body);
+}
+
+/* ---- Base ---- */
+body { background: var(--page); }
+h1, h2, h3 { font-family: var(--font-heading); color: var(--ink); letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
+h1 { font-weight: 800; }
+h2, h3 { font-weight: 700; }
+a { text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--teal-dark); }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+input:focus, select:focus, textarea:focus { outline: 3px solid var(--amber); outline-offset: 0; border-color: var(--ink); }
+::selection { background: #fbd78f; color: var(--ink); }
+
+/* ---- Buttons and fields ---- */
+.btn, .btn-secondary, .btn-danger { border-radius: var(--radius); transition: background-color 0.15s, border-color 0.15s; }
+.btn { background: var(--teal); }
+.btn:hover:not(:disabled) { background: var(--teal-dark); color: #fff; }
+.btn-secondary { background: var(--bg); color: var(--ink); border-color: #a9c8c2; }
+.btn-secondary:hover:not(:disabled) { background: var(--mint); border-color: var(--teal); color: var(--ink); }
+.btn-danger { background: var(--bg); }
+.btn-danger:hover:not(:disabled) { background: var(--danger-bg); color: var(--danger); }
+.btn-icon { background: var(--bg); }
+.btn-icon:hover:not(:disabled) { background: var(--mint); border-color: var(--teal); }
+input, select, textarea { border-color: #b9d1cc; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--teal); }
+
+/* ---- Header ---- */
+.app-header { background: var(--ink); border-bottom: 3px solid var(--amber); color: #fff; }
+.app-header .polly-wordmark { color: #fff !important; }
+.app-header .muted, .app-header .btn-link { color: #c5ddd8; }
+.app-header .btn-link:hover { color: #fff; }
+.app-header-inner { min-height: 3.75rem; padding-block: 0.5rem; }
+.app-nav { flex-wrap: wrap; gap: 0.25rem; }
+.app-nav a { color: #dcebe8; padding: 0.4rem 0.7rem; border-radius: var(--radius); }
+.app-nav a:hover { color: #fff; background: rgb(255 255 255 / 0.1); }
+.app-nav a[aria-current] { color: #fff; background: rgb(255 255 255 / 0.16); font-weight: 600; }
+.org-switch select { background: var(--ink-deep); color: #fff; border-color: #3c6a64; }
+
+/* ---- Cards, tables, badges ---- */
+.card, .question { border-radius: var(--radius-lg); }
+.page > .alert { margin-bottom: 1rem; }
+.page .stack > h2 { margin: 0.75rem 0 -0.25rem; }
+.stack > p, .stack > h3 { margin: 0; }
+table.list { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-lg); border-collapse: separate; border-spacing: 0; overflow: hidden; }
+table.list th { background: var(--mint); color: var(--ink); font-size: 0.875rem; text-transform: none; letter-spacing: 0; }
+table.list th, table.list td { padding: 0.7rem 0.9rem; }
+table.list th.num { text-align: right; }
+.sessions-box { margin-bottom: 1rem; }
+table.list tbody tr:last-child td { border-bottom: 0; }
+.card table.list { border-radius: var(--radius); }
+.empty { background: var(--bg); border-color: #a9c8c2; }
+.badge { color: var(--ink); }
+.badge-ok { color: var(--ok); } .badge-warn { color: var(--warn); } .badge-danger { color: var(--danger); }
+.confirm-dialog { border: 0; border-radius: var(--radius-lg); }
+.confirm-dialog::backdrop { background: rgb(10 44 41 / 0.6); }
+.question-num { font-family: var(--font-heading); font-weight: 800; color: var(--teal); }
+.editor-bar { background: var(--page); }
+.copy-box textarea { background: var(--mint); }
+
+/* ---- Session console ---- */
+.join-code, .counter-num, .yesno-num, .plan-price { font-family: var(--font-heading); color: var(--ink); }
+.counter-secondary { color: var(--muted); }
+.q-current { background: var(--mint); }
+
+/* ---- Billing ---- */
+.plan:first-child { border: 2px solid var(--teal); }
+
+/* ---- Deep teal pages: home and sign-in. The amber arc is the flyer's. ---- */
+.landing-shell, .auth-shell { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(150deg, #12514a, var(--ink) 45%, var(--ink-deep)); }
+.landing-shell::before, .auth-shell::before {
+  content: ""; position: absolute; z-index: -1; width: 46rem; height: 46rem; right: -14rem; top: -10rem;
+  border: 5.5rem solid var(--arc); border-radius: 50%;
+}
+.auth-shell { grid-template-columns: minmax(0, 1fr); }
+.auth-card { border: 0; border-radius: var(--radius-lg); }
+.auth-card input { min-width: 0; }
+.auth-card .btn { justify-content: center; }
+.landing-shell { min-height: 100vh; min-height: 100dvh; display: grid; align-items: center; }
+main.landing { width: 100%; max-width: 64rem; padding: 3rem 1.5rem; color: #fff; }
+main.landing .polly-wordmark { color: #fff !important; }
+main.landing p.landing-tagline { margin: 1.5rem 0 2.25rem; max-width: 16ch; color: #fff; font-family: var(--font-heading); font-weight: 800; font-size: clamp(2.25rem, 7vw, 4.25rem); line-height: 1.05; letter-spacing: -0.03em; }
+.landing-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.landing-actions a { padding: 0.8rem 1.4rem; font-size: 1.05rem; }
+.landing-actions .btn { background: var(--amber); color: var(--ink-deep); }
+.landing-actions .btn:hover { background: #ffb52e; color: var(--ink-deep); }
+.landing-actions .btn-secondary { background: transparent; color: #fff; border-color: rgb(255 255 255 / 0.5); }
+.landing-actions .btn-secondary:hover { background: rgb(255 255 255 / 0.1); color: #fff; border-color: #fff; }
+
+/* ---- Phone pages and the payment link: a teal band across the top holds the logo ---- */
+.phone-shell, body:has(> .pay-page) { background: linear-gradient(var(--ink) 0 4.25rem, var(--amber) 4.25rem calc(4.25rem + 3px), var(--page) calc(4.25rem + 3px)) no-repeat, var(--page); }
+.phone-card, .pay-page { padding-top: 0; }
+.phone-card > .brand, .pay-page > .brand, .phone-top { height: 4.25rem; margin: 0 0 0.75rem; display: flex; align-items: center; }
+.phone-card > .muted:first-child { margin-top: 6rem; }
+.phone-shell .polly-wordmark, .pay-page .polly-wordmark { color: #fff !important; }
+.phone-top .muted { color: #c5ddd8; text-align: right; }
+.phone-card h1 { text-wrap: pretty; }
+.q-prompt { font-size: 1.6rem; }
+.choice { border-color: #b9d1cc; border-radius: var(--radius-lg); }
+.choice-selected { border-color: var(--teal); background: var(--teal); color: #fff; }
+.choice-selected::after { color: #fff; }
+.choice-selected:disabled { opacity: 0.8; }
+.choice-multi.choice-selected::before { border-color: #fff; background: #fff; box-shadow: inset 0 0 0 3px var(--teal); }
+.pulse { background: var(--amber); }
+.countdown { color: var(--ink); background: var(--bg); border: 2px solid var(--teal); }
+.countdown-low { color: var(--danger); border-color: var(--danger); }
+
+/* ---- Slides and presenter view keep their own look ---- */
+.stage :where(h1, h2, h3) { color: inherit; letter-spacing: normal; text-wrap: wrap; }
+
+/* ---- Small screens ---- */
+@media (max-width: 640px) {
+  .page { padding: 1.5rem 1rem 3rem; }
+  .app-header-inner { padding-inline: 1rem; gap: 0.5rem 1rem; }
+  .app-nav { order: 3; flex-basis: 100%; margin-inline: -0.7rem; }
+  .app-user { margin-left: auto; }
+  table.list { display: block; overflow-x: auto; position: relative; }
+  table.list :is(th, td) { white-space: nowrap; }
+  .editor-settings { grid-template-columns: minmax(0, 1fr); }
+  .page input, .page select { max-width: 100%; min-width: 0; }
+  .question-head { flex-wrap: wrap; }
+  .landing-shell::before, .auth-shell::before { width: 26rem; height: 26rem; border-width: 3.25rem; right: -11rem; top: -9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .btn, .btn-secondary, .btn-danger { transition: none; } }

@@ -1,29 +1,7 @@
-:root {
-  color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #1a1a1a;
-  --muted: #6b6b6b;
-  --accent: #2f5bea;
-  --line: #dcdfe4;
-  --surface: #f4f5f7;
-  --field: #ffffff;
-  --danger: #b42318; --danger-bg: #fdecea;
-  --ok: #1e7b3a; --ok-bg: #e6f4ea;
-  --warn: #8a5a00; --warn-bg: #fff4d6;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121212; --fg: #f0f0f0; --muted: #a0a0a0; --accent: #7b9bff;
-    --line: #2e3138; --surface: #1b1d21; --field: #17191c;
-    --danger: #ff8a80; --danger-bg: #3a1d1b; --ok: #7fd49a; --ok-bg: #16301f; --warn: #ffd166; --warn-bg: #3a3016;
-  }
-}
+/* Layout for every page. Colors, fonts and the overall look are in theme.css, which loads after this. */
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); }
-main.landing { max-width: 40rem; margin: 0 auto; padding: 4rem 1.5rem; line-height: 1.6; }
-main.landing h1 { font-size: 2.5rem; margin: 0 0 0.5rem; }
-main.landing p { color: var(--muted); }
+main.landing { margin: 0 auto; line-height: 1.6; }
 a { color: var(--accent); }
 
 /* ---- Forms, buttons, alerts ---- */
@@ -240,12 +218,6 @@ table.stage-results .num { text-align: right; width: 18cqw; font-variant-numeric
 .stage-logo svg { width: max(22px, 6.5cqh) !important; height: max(22px, 6.5cqh) !important; }
 .stage-logo .polly-wordmark { font-size: max(18px, 5.5cqh) !important; }
 .stage-dark .polly-wordmark { color: #FFFFFF !important; }
-/* Dark mode pages: light wordmark. Light stages (slides, presenter) keep the dark ink. */
-@media (prefers-color-scheme: dark) {
-  .polly-wordmark { color: #E8F5F2 !important; }
-  .stage-host:not(.stage-dark) .polly-wordmark { color: #0F3B37 !important; }
-}
-
 /* ---- Billing ---- */
 .banner { margin: 0 0 1.25rem; display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .alert-warn { background: var(--warn-bg); color: var(--warn); }

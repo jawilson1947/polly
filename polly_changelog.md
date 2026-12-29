@@ -5,6 +5,14 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 
 ## 2026-12-29
 
+### New look, matching the flyer
+- New master style sheet, `app/theme.css`: brand colors, fonts and the look of buttons, tables, cards and pages. Change the values in `:root` to restyle the whole site. `globals.css` now holds only layout.
+- Deep teal header with an amber line, teal buttons, Montserrat headings and Inter text. The header marks the current section. The home and sign-in pages use the flyer's teal background and amber arc; phone and payment pages have a teal band with the logo, and a picked answer turns solid teal.
+- Always light: Polly no longer switches to dark colors with the device.
+- Fonts are served by Polly (`public/fonts`) instead of Google.
+- Fixes: the sign-in card ran off the edge of narrow phones; wide tables now scroll on phones; new "Page not found" page.
+- Slides, the presenter view and their themes are unchanged.
+
 ### Billing with Clover Hosted Checkout (switched off)
 - Nothing changes for anyone until `BILLING_ENABLED=true` is set. **Run `npm run db:migrate` before deploying this version.**
 - **$19.95 a month or $199 a year**, paid on Clover's page each time; nothing renews automatically. New organizations get a 30-day trial. Organizations that already exist start theirs the day billing is switched on. Oakwood University Church is free (set by the migration).
