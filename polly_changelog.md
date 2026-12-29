@@ -5,6 +5,12 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 
 ## 2026-12-29
 
+### Two-step sign-in for everyone
+- The header has a **Two-step sign-in** link. It's optional for organization users and still required for platform admins.
+- **Reset two-step** for someone who lost their phone and recovery codes: organization admins on the Users page, platform admins on an organization's page. The person is signed out everywhere and gets an email.
+- An organization's admins can't reset platform admins or people who also belong to another organization; Polly support does that. Nobody can reset their own.
+- Both pages show who has two-step on. No database changes.
+
 ### New look, matching the flyer
 - New master style sheet, `app/theme.css`: brand colors, fonts and the look of buttons, tables, cards and pages. Change the values in `:root` to restyle the whole site. `globals.css` now holds only layout.
 - Deep teal header with an amber line, teal buttons, Montserrat headings and Inter text. The header marks the current section. The home and sign-in pages use the flyer's teal background and amber arc; phone and payment pages have a teal band with the logo, and a picked answer turns solid teal.

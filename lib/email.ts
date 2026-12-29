@@ -105,6 +105,20 @@ export function resetEmail(opts: { to: string; link: string }): Message {
   };
 }
 
+export function twoStepResetEmail(opts: { to: string; byName: string; link: string }): Message {
+  const lines = [
+    `${opts.byName} turned off two-step sign-in for your Polly account, so you can sign in with just your password or Google. You've been signed out everywhere.`,
+    "To turn it back on, sign in and choose Two-step sign-in at the top of the page. You can then delete the old Polly entry from your authenticator app.",
+  ];
+  const footer = "If you didn't ask for this, change your password and write to ouc-it@oucsda.org.";
+  return {
+    to: opts.to,
+    subject: "Two-step sign-in was turned off for your Polly account",
+    text: `${lines.join("\n\n")}\n\nSign in:\n${opts.link}\n\n${footer}`,
+    html: layout("Two-step sign-in was turned off", lines.map(escape).join("<br><br>"), "Sign in", opts.link, footer),
+  };
+}
+
 export function platformAdminEmail(opts: { to: string; inviterName: string; link: string; hasPassword: boolean }): Message {
   const intro = `${opts.inviterName} made you a Polly platform admin. Platform admins set up organizations and their users.`;
   const footer = opts.hasPassword ? "You'll be asked to set up two-step sign-in the next time you sign in." : "This invitation expires in 7 days. You'll also set up two-step sign-in.";

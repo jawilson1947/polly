@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db";
 import { tenantMembers, tenants, users, tenantRoles } from "@/db/schema";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { inviteMember, sendInvite } from "@/lib/invitations";
+import { resetMemberTwoStep } from "@/lib/auth/two-step-reset";
 import type { FormState } from "@/components/forms";
 import { SLUG_RE, slugify } from "@/lib/slug";
 
@@ -82,6 +83,13 @@ export async function platformInviteAction(_prev: FormState, formData: FormData)
   }
   revalidatePath(`/platform/tenants/${tenantId}`);
   return { message: "Invitation sent." };
+}
+
+export async function platformResetTwoStepAction(formData: FormData): Promise<void> {
+  const me = await requirePlatformAdmin();
+  const tenantId = Number(formData.get("tenantId"));
+  await resetMemberTwoStep({ tenantId, userId: Number(formData.get("userId")), actorId: me.id, actorName: me.name ?? me.email, asPlatform: true });
+  revalidatePath(`/platform/tenants/${tenantId}`);
 }
 
 export async function platformResendInviteAction(formData: FormData): Promise<void> {

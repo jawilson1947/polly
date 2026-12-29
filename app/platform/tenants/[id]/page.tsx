@@ -7,7 +7,9 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { PlatformInviteForm } from "../../forms";
 import { getBilling } from "@/lib/billing";
 import { BillingPanel } from "../../billing/BillingPanel";
-import { platformResendInviteAction, setTenantStatusAction } from "../../actions";
+import { platformResendInviteAction, platformResetTwoStepAction, setTenantStatusAction } from "../../actions";
+import { requirePlatformAdmin } from "@/lib/auth/guards";
+import { ConfirmButton } from "@/components/forms";
 
 export const metadata = { title: "Organization · Polly" };
 
@@ -20,6 +22,7 @@ export default async function TenantPage({
 }) {
   const { id } = await params;
   const { created } = await searchParams;
+  const me = await requirePlatformAdmin();
   const tenantId = Number(id);
   if (!Number.isInteger(tenantId)) notFound();
   const db = getDb();
@@ -27,7 +30,7 @@ export default async function TenantPage({
   if (!tenant) notFound();
   const billing = await getBilling(tenant.id);
   const members = await db
-    .select({ userId: users.id, email: users.email, name: users.name, role: tenantMembers.role, hasPassword: users.passwordHash, lastLoginAt: users.lastLoginAt })
+    .select({ userId: users.id, email: users.email, name: users.name, role: tenantMembers.role, hasPassword: users.passwordHash, lastLoginAt: users.lastLoginAt, twoStepAt: users.totpEnabledAt })
     .from(tenantMembers)
     .innerJoin(users, eq(users.id, tenantMembers.userId))
     .where(eq(tenantMembers.tenantId, tenantId))
@@ -63,13 +66,25 @@ export default async function TenantPage({
                 <td>{m.name ?? <span className="muted">—</span>}</td>
                 <td>{m.email}</td>
                 <td>{m.role === "admin" ? "Admin" : "Facilitator"}</td>
-                <td>{m.hasPassword ? <span className="badge badge-ok">Active</span> : <span className="badge badge-warn">Invited</span>}</td>
+                <td>{m.hasPassword ? <span className="badge badge-ok">Active</span> : <span className="badge badge-warn">Invited</span>}{m.twoStepAt && <div className="small muted">Two-step on</div>}</td>
                 <td>
                   {!m.hasPassword && (
                     <form action={platformResendInviteAction}>
                       <input type="hidden" name="tenantId" value={tenant.id} />
                       <input type="hidden" name="userId" value={m.userId} />
                       <button className="btn-link small">Resend invitation</button>
+                    </form>
+                  )}
+                  {m.twoStepAt && m.userId !== me.id && (
+                    <form action={platformResetTwoStepAction}>
+                      <input type="hidden" name="tenantId" value={tenant.id} />
+                      <input type="hidden" name="userId" value={m.userId} />
+                      <ConfirmButton
+                        className="btn-link small"
+                        message={`Turn off two-step sign-in for ${m.email}? Do this only if they lost their phone and recovery codes, and you're sure it's them asking. They'll be signed out and emailed.`}
+                      >
+                        Reset two-step
+                      </ConfirmButton>
                     </form>
                   )}
                 </td>

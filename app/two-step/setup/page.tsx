@@ -17,7 +17,8 @@ export default async function TwoStepSetupPage() {
     return (
       <>
         <h1>Two-step sign-in is on</h1>
-        <p className="muted">Each sign-in asks for a code from your authenticator app.</p>
+        <p className="muted">Each sign-in asks for a code from your authenticator app. If you don&apos;t have your phone, use one of your recovery codes instead.</p>
+        <p className="small muted">Lost both? {user.isPlatformAdmin ? "Another platform admin" : "Your organization's Polly admin, or ouc-it@oucsda.org,"} can reset it for you.</p>
         <p><Link className="btn" href={user.isPlatformAdmin ? "/platform" : "/admin"}>Continue</Link></p>
       </>
     );
@@ -45,9 +46,13 @@ export default async function TwoStepSetupPage() {
         <li>Enter the 6-digit code the app shows:</li>
       </ol>
       <SetupForm continueHref={user.isPlatformAdmin ? "/platform" : "/admin"} />
-      <form action={logoutAction}>
-        <button className="btn-link small">Sign out instead</button>
-      </form>
+      {user.isPlatformAdmin ? (
+        <form action={logoutAction}>
+          <button className="btn-link small">Sign out instead</button>
+        </form>
+      ) : (
+        <p className="small"><Link href="/admin">Not now</Link></p>
+      )}
     </>
   );
 }

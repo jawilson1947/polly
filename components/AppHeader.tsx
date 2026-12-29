@@ -15,6 +15,7 @@ export function AppHeader({ user, nav, context }: { user: CurrentUser; nav: NavI
         <NavLinks items={nav} />
         <div className="app-user">
           <span className="muted small">{user.name ?? user.email}</span>
+          <Link href="/two-step/setup" className="small app-user-link">Two-step sign-in</Link>
           <form action={logoutAction}>
             <button type="submit" className="btn-link">Sign out</button>
           </form>

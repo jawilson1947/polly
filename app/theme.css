@@ -71,7 +71,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--teal); }
 .app-header { background: var(--ink); border-bottom: 3px solid var(--amber); color: #fff; }
 .app-header .polly-wordmark { color: #fff !important; }
 .app-header .muted, .app-header .btn-link { color: #c5ddd8; }
-.app-header .btn-link:hover { color: #fff; }
+.app-header .app-user-link { color: #c5ddd8; text-decoration: none; }
+.app-header .btn-link:hover, .app-header .app-user-link:hover { color: #fff; }
 .app-header-inner { min-height: 3.75rem; padding-block: 0.5rem; }
 .app-nav { flex-wrap: wrap; gap: 0.25rem; }
 .app-nav a { color: #dcebe8; padding: 0.4rem 0.7rem; border-radius: var(--radius); }
