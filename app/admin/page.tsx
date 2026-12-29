@@ -18,6 +18,7 @@ export default async function PollsPage({ searchParams }: { searchParams: Promis
         <Link href="/admin/polls/new" className="btn">New poll</Link>
       </div>
       {notice === "deleted" && <p className="alert alert-ok">Poll deleted.</p>}
+      {notice === "session_gone" && <p className="alert alert-error">That session no longer exists. It may already have been deleted.</p>}
       {polls.length === 0 ? (
         <p className="empty">No polls yet. Create your first poll to get started.</p>
       ) : (

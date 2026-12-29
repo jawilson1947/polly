@@ -7,6 +7,7 @@ import { polls } from "@/db/schema";
 import { requireTenant } from "@/lib/auth/guards";
 import { buildPublicState, computeResults, getSession, listSessionQuestions } from "@/lib/sessions";
 import { joinedCount } from "@/lib/participants";
+import { deleteSessionWarning, mayDeleteSession } from "@/lib/session-rules";
 import { appBaseUrl } from "@/lib/urls";
 import { HostConsole } from "./HostConsole";
 
@@ -24,6 +25,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const qrSvg = await QRCode.toString(joinUrl, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } });
   const state = await buildPublicState(session);
   const results = session.currentSessionQuestionId ? await computeResults(session.currentSessionQuestionId) : null;
+  const joined = await joinedCount(session.id);
 
   return (
     <>
@@ -39,7 +41,12 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           answerType: q.answerType,
           timerSeconds: q.timerEnabled ? q.timerSeconds : null,
         }))}
-        initial={{ ok: true, state, results, joined: await joinedCount(session.id) }}
+        initial={{ ok: true, state, results, joined }}
+        deleteWarning={
+          mayDeleteSession(ctx.role, ctx.user.id, session.startedBy)
+            ? deleteSessionWarning({ code: session.joinCode, startedAt: session.startedAt, joined, collectsNames: session.registrationMode !== "anonymous" })
+            : null
+        }
       />
     </>
   );

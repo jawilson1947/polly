@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireTenant } from "@/lib/auth/guards";
 import { listPollSessions, loadPoll } from "@/lib/polls";
-import { startSessionAction } from "../../sessions/actions";
+import { deleteSessionAction, startSessionAction } from "../../sessions/actions";
+import { deleteSessionWarning, mayDeleteSession } from "@/lib/session-rules";
 import { PollEditor } from "../PollEditor";
 import { ConfirmButton } from "@/components/forms";
 import { deletePollAction, duplicatePollAction } from "../../actions";
@@ -14,17 +15,18 @@ export default async function EditPollPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; sessions?: string }>;
 }) {
   const ctx = await requireTenant();
   const { id } = await params;
-  const { notice } = await searchParams;
+  const { notice, sessions: show } = await searchParams;
+  const showAll = show === "all";
   const pollId = Number(id);
   if (!Number.isInteger(pollId)) notFound();
   const poll = await loadPoll(ctx.tenant.id, pollId);
   if (!poll) notFound();
   const { id: _id, ...initial } = poll;
-  const pastSessions = await listPollSessions(ctx.tenant.id, poll.id);
+  const { sessions: pastSessions, total: sessionCount } = await listPollSessions(ctx.tenant.id, poll.id, { all: showAll });
   return (
     <>
       <p className="small"><Link href="/admin">← Polls</Link></p>
@@ -46,25 +48,51 @@ export default async function EditPollPage({
         </div>
       </div>
       {notice === "has_sessions" && (
-        <p className="alert alert-error">This poll has been run with an audience, so it can&apos;t be deleted. Its results are kept.</p>
+        <p className="alert alert-error">This poll still has sessions, so it can&apos;t be deleted. Delete its sessions below first, or keep the poll and its results.</p>
       )}
+      {notice === "session_deleted" && <p className="alert alert-ok">Session deleted.</p>}
+      {notice === "session_not_ended" && <p className="alert alert-error">That session is still running. Open its console and end it before deleting it.</p>}
+      {notice === "session_not_allowed" && <p className="alert alert-error">Only an organization admin or the person who started a session can delete it.</p>}
+      {notice === "session_not_found" && <p className="alert alert-error">That session no longer exists. It may already have been deleted.</p>}
       {notice === "no_questions" && <p className="alert alert-error">Add at least one question and save before starting a session.</p>}
       {pastSessions.length > 0 && (
-        <details className="card sessions-box" open={pastSessions.some((s) => s.status !== "ended")}>
-          <summary><strong>Sessions</strong> <span className="muted small">({pastSessions.length})</span></summary>
+        <details className="card sessions-box" open={showAll || notice === "has_sessions" || !!notice?.startsWith("session_") || pastSessions.some((s) => s.status !== "ended")}>
+          <summary><strong>Sessions</strong> <span className="muted small">({sessionCount})</span></summary>
           <table className="list">
-            <thead><tr><th>Code</th><th>Status</th><th>Started</th><th></th></tr></thead>
+            <thead><tr><th>Code</th><th>Status</th><th>Started</th><th>Joined</th><th></th></tr></thead>
             <tbody>
               {pastSessions.map((s) => (
                 <tr key={s.id}>
                   <td><code>{s.joinCode}</code></td>
                   <td>{s.status === "ended" ? "Ended" : s.status === "live" ? <span className="badge badge-ok">Live</span> : <span className="badge">Waiting</span>}</td>
                   <td className="muted small">{s.startedAt ? s.startedAt.toISOString().slice(0, 16).replace("T", " ") + " UTC" : "—"}</td>
-                  <td><Link href={`/admin/sessions/${s.id}`}>{s.status === "ended" ? "View results" : "Open console"}</Link></td>
+                  <td>{s.joined}</td>
+                  <td>
+                    <div className="row">
+                      <Link href={`/admin/sessions/${s.id}`}>{s.status === "ended" ? "View results" : "Open console"}</Link>
+                      {s.status === "ended" && mayDeleteSession(ctx.role, ctx.user.id, s.startedBy) && (
+                        <form action={deleteSessionAction}>
+                          <input type="hidden" name="sessionId" value={s.id} />
+                          {showAll && <input type="hidden" name="all" value="1" />}
+                          <ConfirmButton
+                            className="btn-link small btn-link-danger"
+                            message={deleteSessionWarning({ code: s.joinCode, startedAt: s.startedAt, joined: s.joined, collectsNames: s.registrationMode !== "anonymous" })}
+                          >
+                            Delete<span className="sr-only"> session {s.joinCode}</span>
+                          </ConfirmButton>
+                        </form>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {sessionCount > pastSessions.length && (
+            <p className="small">
+              Showing the latest {pastSessions.length}. <Link href={`/admin/polls/${poll.id}?sessions=all`} scroll={false}>Show all {sessionCount}</Link>
+            </p>
+          )}
         </details>
       )}
       <PollEditor pollId={poll.id} initial={initial} />

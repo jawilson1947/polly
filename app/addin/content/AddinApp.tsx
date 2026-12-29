@@ -337,6 +337,7 @@ function ShowView({ config }: { config: SlideConfig | null }) {
 
   if (!config) return <div className="addin-msg">Polly isn&apos;t set up on this slide yet. Choose a poll while editing.</div>;
   if (problem) return <div className="addin-msg">{problem}</div>;
+  if (live.error === "deleted") return <div className="addin-msg">This session isn&apos;t available any more. Restart the slideshow to begin a new one.</div>;
   if (!sessionId || !live.state) return <div className="addin-msg">Connecting to Polly…</div>;
 
   return (

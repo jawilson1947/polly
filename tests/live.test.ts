@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODE_RE, isAcceptingAnswers, normalizeCode, randomCode } from "../lib/session-rules";
+import { CODE_RE, deleteSessionWarning, isAcceptingAnswers, mayDeleteSession, normalizeCode, randomCode } from "../lib/session-rules";
 import { sameAnswer, validateAnswer } from "../lib/answers";
 
 describe("join codes", () => {
@@ -12,6 +12,22 @@ describe("join codes", () => {
   });
   it("normalizes what people type", () => {
     expect(normalizeCode(" abc-123 ")).toBe("ABC123");
+  });
+});
+
+describe("deleting sessions", () => {
+  it("lets admins delete any session and facilitators only their own", () => {
+    expect(mayDeleteSession("admin", 1, 2)).toBe(true);
+    expect(mayDeleteSession("admin", 1, null)).toBe(true);
+    expect(mayDeleteSession("facilitator", 1, 1)).toBe(true);
+    expect(mayDeleteSession("facilitator", 1, 2)).toBe(false);
+    expect(mayDeleteSession("facilitator", 1, null)).toBe(false);
+  });
+  it("says what will be lost", () => {
+    const s = { code: "U7XR3Z", startedAt: new Date("2026-12-28T18:00:00Z"), joined: 42, collectsNames: false };
+    expect(deleteSessionWarning(s)).toBe("Delete session U7XR3Z from 2026-12-28? This permanently removes 42 participants and all of their answers. This can't be undone.");
+    expect(deleteSessionWarning({ ...s, joined: 1, collectsNames: true })).toContain("1 participant, including names and emails, and");
+    expect(deleteSessionWarning({ ...s, joined: 0 })).toContain("Nobody joined it");
   });
 });
 

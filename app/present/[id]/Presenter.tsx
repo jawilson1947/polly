@@ -56,6 +56,7 @@ export function Presenter({ sessionId }: { sessionId: number }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  if (live.error === "deleted") return <div className="presenter"><p className="presenter-status">This session isn&apos;t available any more. It may have been deleted.</p></div>;
   if (!live.state) return <div className="presenter"><p className="presenter-status">Loading…</p></div>;
 
   return (

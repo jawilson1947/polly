@@ -3,6 +3,16 @@
 A log of each phase and change to Polly, newest first. Dates are US Central time.
 The full plan and decisions are in the claude.ai project "Polly - Interactive polling API for Power Point" (`Polly_Development_Plan.md`).
 
+## 2026-12-29
+
+### Delete a session
+- Ended sessions have a **Delete** button in the poll's Sessions list and on the session page. A warning says how many participants and answers will be removed. Deleting is permanent.
+- Organization admins can delete any session; facilitators only the ones they started. A session that's waiting or live must be ended first. The server checks all of this again when deleting.
+- The poll and its other sessions aren't affected. Once all of a poll's sessions are deleted, the poll itself can be deleted; its message now says so.
+- The Sessions list shows how many people joined, and has a **Show all** link when there are more than 20.
+- A console, presenter view, slide or phone still open on a deleted session says so instead of failing.
+- No database changes: the existing foreign keys remove a session's questions, participants and answers.
+
 ## 2026-12-28
 
 ### Facilitators can download and install the PowerPoint add-in

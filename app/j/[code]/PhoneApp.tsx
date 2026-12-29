@@ -33,6 +33,8 @@ export function PhoneApp({ code }: { code: string }) {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const questionIdRef = useRef<number | null>(null);
+  /** After the session ends, the thank-you message stays even if the session is deleted. */
+  const endedRef = useRef(false);
 
   const applyState = useCallback((s: PublicState, a?: MyAnswer) => {
     setOffset(s.serverNow - Date.now());
@@ -45,6 +47,7 @@ export function PhoneApp({ code }: { code: string }) {
     } else if (a !== undefined) {
       setAnswer(a);
     }
+    endedRef.current = s.status === "ended";
     setState(s);
   }, []);
 
@@ -85,6 +88,9 @@ export function PhoneApp({ code }: { code: string }) {
     if (res.ok) {
       const data = await res.json();
       applyState(data.state, data.answer);
+    } else if (res.status === 404 && !endedRef.current) {
+      setError("This session is no longer available.");
+      setStatus("error");
     }
   }, [code, applyState]);
 

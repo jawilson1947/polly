@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { polls, questionOptions, questions, sessions, users } from "@/db/schema";
+import { participants, polls, questionOptions, questions, sessions, users } from "@/db/schema";
 import { effectiveMaxPicks, type PollInput } from "@/lib/poll-input";
 import { isChoiceType } from "@/lib/constants";
 
@@ -131,7 +131,7 @@ export async function savePoll(opts: {
   });
 }
 
-/** Deletes a poll unless it has been used in a session (results must be kept). */
+/** Deletes a poll unless it still has sessions (delete those first). */
 export async function deletePoll(tenantId: number, pollId: number): Promise<"deleted" | "has_sessions" | "not_found"> {
   const db = getDb();
   const [used] = await db.select({ n: count() }).from(sessions).where(eq(sessions.pollId, pollId));
@@ -140,12 +140,34 @@ export async function deletePoll(tenantId: number, pollId: number): Promise<"del
   return res.affectedRows === 1 ? "deleted" : "not_found";
 }
 
-/** Recent sessions of a poll, newest first. */
-export async function listPollSessions(tenantId: number, pollId: number) {
-  return getDb()
-    .select({ id: sessions.id, joinCode: sessions.joinCode, status: sessions.status, startedAt: sessions.startedAt, endedAt: sessions.endedAt })
+/** How many sessions the poll page lists before "Show all". */
+export const RECENT_SESSIONS = 20;
+
+/** Sessions of a poll, newest first, with how many devices joined. `total` counts them all. */
+export async function listPollSessions(tenantId: number, pollId: number, opts: { all?: boolean } = {}) {
+  const db = getDb();
+  const where = and(eq(sessions.tenantId, tenantId), eq(sessions.pollId, pollId));
+  const query = db
+    .select({
+      id: sessions.id,
+      joinCode: sessions.joinCode,
+      status: sessions.status,
+      registrationMode: sessions.registrationMode,
+      startedBy: sessions.startedBy,
+      startedAt: sessions.startedAt,
+      endedAt: sessions.endedAt,
+    })
     .from(sessions)
-    .where(and(eq(sessions.tenantId, tenantId), eq(sessions.pollId, pollId)))
-    .orderBy(desc(sessions.id))
-    .limit(20);
+    .where(where)
+    .orderBy(desc(sessions.id));
+  const rows = await (opts.all ? query : query.limit(RECENT_SESSIONS));
+  if (rows.length === 0) return { sessions: [], total: 0 };
+  const [{ total }] = await db.select({ total: count() }).from(sessions).where(where);
+  const joined = await db
+    .select({ sessionId: participants.sessionId, n: count() })
+    .from(participants)
+    .where(inArray(participants.sessionId, rows.map((r) => r.id)))
+    .groupBy(participants.sessionId);
+  const byId = new Map(joined.map((j) => [j.sessionId, j.n]));
+  return { sessions: rows.map((r) => ({ ...r, joined: byId.get(r.id) ?? 0 })), total };
 }

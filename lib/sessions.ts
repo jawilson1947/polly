@@ -6,8 +6,8 @@ import { polls, questionOptions, questions, responseChoices, responses, sessionQ
 import { ablyRest } from "@/lib/realtime";
 import { choiceResults, multiChoiceResults, typedResults, yesNoResults } from "@/lib/tally";
 import { channels, EVENTS, type LiveResults, type PublicState } from "@/lib/live-types";
-import { CODE_RE, isAcceptingAnswers, normalizeCode, randomCode } from "@/lib/session-rules";
-import { isChoiceType } from "@/lib/constants";
+import { CODE_RE, isAcceptingAnswers, mayDeleteSession, normalizeCode, randomCode } from "@/lib/session-rules";
+import { isChoiceType, type TenantRole } from "@/lib/constants";
 export { CODE_RE, isAcceptingAnswers, normalizeCode };
 
 export type SessionRow = typeof sessions.$inferSelect;
@@ -247,9 +247,38 @@ export async function endSession(s: SessionRow): Promise<void> {
     .where(eq(sessions.id, s.id));
 }
 
-export async function reloadSession(sessionId: number): Promise<SessionRow> {
+/** Null when the session has been deleted in the meantime. */
+export async function reloadSession(sessionId: number): Promise<SessionRow | null> {
   const [s] = await getDb().select().from(sessions).where(eq(sessions.id, sessionId)).limit(1);
-  return s;
+  return s ?? null;
+}
+
+export type DeleteSessionResult = "deleted" | "not_found" | "not_allowed" | "not_ended";
+
+/**
+ * Permanently deletes an ended session. Its questions, participants and answers go with it
+ * (foreign keys cascade). The DELETE repeats every rule, so nothing can change between the
+ * check and the delete.
+ */
+export async function deleteSession(
+  who: { tenantId: number; userId: number; role: TenantRole },
+  sessionId: number,
+): Promise<{ result: DeleteSessionResult; pollId: number | null }> {
+  const s = Number.isInteger(sessionId) ? await getSession(who.tenantId, sessionId) : null;
+  if (!s) return { result: "not_found", pollId: null };
+  if (!mayDeleteSession(who.role, who.userId, s.startedBy)) return { result: "not_allowed", pollId: s.pollId };
+  if (s.status !== "ended") return { result: "not_ended", pollId: s.pollId };
+  const [res] = await getDb()
+    .delete(sessions)
+    .where(
+      and(
+        eq(sessions.id, s.id),
+        eq(sessions.tenantId, who.tenantId),
+        eq(sessions.status, "ended"),
+        who.role === "admin" ? undefined : eq(sessions.startedBy, who.userId),
+      ),
+    );
+  return { result: res.affectedRows === 1 ? "deleted" : "not_found", pollId: s.pollId };
 }
 
 // ---------------------------------------------------------------------------

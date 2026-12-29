@@ -47,6 +47,7 @@ export async function runControl(tenantId: number, sessionId: number, cmd: Contr
       break;
   }
   const fresh = await reloadSession(s.id);
+  if (!fresh) return null;
   const state = ok ? await publishState(fresh) : await buildPublicState(fresh);
   const results = fresh.currentSessionQuestionId
     ? ok && cmd.op === "open"

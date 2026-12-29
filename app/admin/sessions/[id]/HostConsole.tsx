@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useCountdown, usePolling, useRealtime } from "@/lib/use-realtime";
 import { channels, EVENTS, type AnswerType, type LiveResults, type PublicState } from "@/lib/live-types";
-import { sessionControlAction } from "../actions";
+import { deleteSessionAction, sessionControlAction } from "../actions";
+import { ConfirmButton } from "@/components/forms";
 import type { ConsoleUpdate } from "@/lib/session-control";
 import { Results } from "@/components/live/Results";
 
@@ -17,13 +18,17 @@ export function HostConsole({
   qrSvg,
   questions,
   initial,
+  deleteWarning,
 }: {
   sessionId: number;
   joinUrl: string;
   qrSvg: string;
   questions: QuestionItem[];
   initial: ConsoleUpdate;
+  /** Text to confirm deleting this session; null when this person may not delete it. */
+  deleteWarning: string | null;
 }) {
+  const [gone, setGone] = useState(false);
   const [state, setState] = useState<PublicState>(initial.state);
   const [results, setResults] = useState<LiveResults | null>(initial.results);
   const [joined, setJoined] = useState(initial.joined);
@@ -34,6 +39,7 @@ export function HostConsole({
   const showReview = async (x: QuestionItem) => {
     const res = await fetch(`/api/sessions/${sessionId}/live?q=${x.id}`, { cache: "no-store" });
     if (res.ok) setReview({ q: x, results: (await res.json()).results });
+    else if (res.status === 404) setGone(true);
   };
 
   const applyState = useCallback((s: PublicState) => {
@@ -65,10 +71,11 @@ export function HostConsole({
   const refresh = useCallback(async () => {
     const res = await fetch(`/api/sessions/${sessionId}/live`, { cache: "no-store" });
     if (res.ok) apply(await res.json());
+    else if (res.status === 404) setGone(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
   // Without Ably, poll for results every 2 s; the joined count refreshes every 10 s either way.
-  usePolling(refresh, live.connected ? 10000 : 2000, state.status !== "ended");
+  usePolling(refresh, live.connected ? 10000 : 2000, state.status !== "ended" && !gone);
 
   const q = state.question;
   const secondsLeft = useCountdown(q && !q.closed ? q.closesAt : null, offset);
@@ -76,7 +83,9 @@ export function HostConsole({
 
   const run = (cmd: Parameters<typeof sessionControlAction>[1]) =>
     startTransition(async () => {
-      apply(await sessionControlAction(sessionId, cmd));
+      const u = await sessionControlAction(sessionId, cmd);
+      if (u) apply(u);
+      else setGone(true);
     });
 
   // When the countdown reaches zero, lock the question (the server also refuses late answers on its own).
@@ -91,6 +100,15 @@ export function HostConsole({
   const next = q ? questions.find((x) => x.number === q.number + 1) : questions[0];
   const ended = state.status === "ended";
   const counted = live.presenceCount;
+
+  if (gone) {
+    return (
+      <div className="empty">
+        <p>This session isn&apos;t available any more. It may have been deleted.</p>
+        <p><a href="/admin">Back to polls</a></p>
+      </div>
+    );
+  }
 
   return (
     <div className="console">
@@ -111,6 +129,12 @@ export function HostConsole({
             >
               End session
             </button>
+          )}
+          {ended && deleteWarning && (
+            <form action={deleteSessionAction}>
+              <input type="hidden" name="sessionId" value={sessionId} />
+              <ConfirmButton message={deleteWarning}>Delete session</ConfirmButton>
+            </form>
           )}
         </div>
       </div>

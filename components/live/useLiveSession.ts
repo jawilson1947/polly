@@ -46,7 +46,7 @@ export function useLiveSession(sessionId: number | null, headers?: Record<string
       try {
         const res = await fetch(`/api/sessions/${sessionId}/live${full ? "?full=1" : ""}`, { cache: "no-store", headers: headersRef.current });
         if (!res.ok) {
-          setError(res.status === 401 ? "signed_out" : "unavailable");
+          setError(res.status === 401 ? "signed_out" : res.status === 404 ? "deleted" : "unavailable");
           return;
         }
         const data = await res.json();
@@ -84,7 +84,7 @@ export function useLiveSession(sessionId: number | null, headers?: Record<string
     presenceChannel: sessionId ? channels.state(sessionId) : undefined,
     watchPresence: true,
   });
-  usePolling(() => void refresh(), live.connected ? 10000 : 2000, !!sessionId && state?.status !== "ended");
+  usePolling(() => void refresh(), live.connected ? 10000 : 2000, !!sessionId && state?.status !== "ended" && error !== "deleted");
 
   const control = useCallback(
     async (cmd: ControlCommand) => {
