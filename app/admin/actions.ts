@@ -10,6 +10,7 @@ import { tenantMembers, tenants, users, tenantRoles } from "@/db/schema";
 import { isMember, requireTenant, requireUser, TENANT_COOKIE } from "@/lib/auth/guards";
 import { inviteMember, sendInvite } from "@/lib/invitations";
 import { resetMemberTwoStep } from "@/lib/auth/two-step-reset";
+import { hideTwoStepTip } from "@/lib/two-step-tip";
 import { deletePoll, loadPoll, savePoll } from "@/lib/polls";
 import { describeIssues, pollInput } from "@/lib/poll-input";
 import type { FormState } from "@/components/forms";
@@ -116,6 +117,12 @@ export async function resendInviteAction(formData: FormData): Promise<void> {
     inviterName: ctx.user.name ?? ctx.user.email,
   });
   revalidatePath("/admin/users");
+}
+
+export async function hideTwoStepTipAction(): Promise<void> {
+  const user = await requireUser();
+  await hideTwoStepTip(user.id);
+  revalidatePath("/admin");
 }
 
 /** For a member who lost their phone. The rules are checked again in resetMemberTwoStep. */

@@ -95,6 +95,8 @@ table.list tbody tr:last-child td { border-bottom: 0; }
 .empty { background: var(--bg); border-color: #a9c8c2; }
 .badge { color: var(--ink); }
 .badge-ok { color: var(--ok); } .badge-warn { color: var(--warn); } .badge-danger { color: var(--danger); }
+.tip { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; background: var(--mint); }
+.tip p { margin: 0; flex: 1 1 24rem; line-height: 1.5; }
 .confirm-dialog { border: 0; border-radius: var(--radius-lg); }
 .confirm-dialog::backdrop { background: rgb(10 44 41 / 0.6); }
 .question-num { font-family: var(--font-heading); font-weight: 800; color: var(--teal); }

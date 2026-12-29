@@ -2,6 +2,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { requireTenant } from "@/lib/auth/guards";
 import { listPolls } from "@/lib/polls";
+import { showTwoStepTip } from "@/lib/two-step-tip";
+import { hideTwoStepTipAction } from "./actions";
 import { manifestPath, platformFromUserAgent, windowsSetupPath } from "@/lib/addin-setup";
 
 export const metadata = { title: "Polls · Polly" };
@@ -13,6 +15,20 @@ export default async function PollsPage({ searchParams }: { searchParams: Promis
   const platform = platformFromUserAgent((await headers()).get("user-agent"));
   return (
     <>
+      {(await showTwoStepTip(ctx)) && (
+        <section className="card tip" aria-label="Security tip">
+          <p>
+            <strong>Protect your admin account.</strong> You control who can use Polly at {ctx.tenant.name}. With two-step sign-in,
+            a stolen password isn&apos;t enough to get in.
+          </p>
+          <div className="row">
+            <Link href="/two-step/setup" className="btn-secondary">Set up two-step sign-in</Link>
+            <form action={hideTwoStepTipAction}>
+              <button className="btn-link small">Hide this tip</button>
+            </form>
+          </div>
+        </section>
+      )}
       <div className="page-head">
         <h1>Polls</h1>
         <Link href="/admin/polls/new" className="btn">New poll</Link>

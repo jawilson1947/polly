@@ -57,7 +57,7 @@ ${extraHtml}<p style="font-size:13px;color:#6b6b6b;line-height:1.5;margin:0">${e
 </td></tr></table></td></tr></table></body></html>`;
 }
 
-export function inviteEmail(opts: { to: string; orgName: string; role: string; inviterName: string; link: string; addinSetupUrl?: string; manifestUrl?: string }): Message {
+export function inviteEmail(opts: { to: string; orgName: string; role: string; inviterName: string; link: string; twoStepUrl?: string; addinSetupUrl?: string; manifestUrl?: string }): Message {
   const roleText = opts.role === "admin" ? "an admin" : "a facilitator";
   const intro = `${opts.inviterName} invited you to join ${opts.orgName} on Polly as ${roleText}.`;
   const footer = "This invitation expires in 7 days.";
@@ -76,11 +76,19 @@ export function inviteEmail(opts: { to: string; orgName: string; role: string; i
 <p style="font-size:14px;line-height:1.5;margin:0"><a href="${escape(opts.addinSetupUrl)}" style="color:#0B7A6D;font-weight:600">See the setup steps</a> (after you sign in)${admin ? ` · <a href="${escape(opts.manifestUrl!)}" style="color:#0B7A6D;font-weight:600">Download the manifest file</a>` : ""}</p>
 </div>`
     : "";
+  const twoStep = `Two-step sign-in is optional but recommended${opts.role === "admin" ? ", especially for admins" : ""}. It asks for a code from an app on your phone as well as your password.`;
+  const twoStepText = opts.twoStepUrl ? `\n\nKeep your account safe: ${twoStep}\nSet it up (after you sign in): ${opts.twoStepUrl}` : "";
+  const twoStepHtml = opts.twoStepUrl
+    ? `<div style="border-top:1px solid #e3e5e8;padding-top:20px;margin:0 0 24px">
+<p style="font-size:15px;font-weight:700;margin:0 0 8px;color:#0F3B37">Keep your account safe</p>
+<p style="font-size:14px;line-height:1.5;margin:0">${escape(twoStep)} <a href="${escape(opts.twoStepUrl)}" style="color:#0B7A6D;font-weight:600">Set it up</a> (after you sign in)</p>
+</div>`
+    : "";
   return {
     to: opts.to,
     subject: `You're invited to ${opts.orgName} on Polly`,
-    text: `${intro}\n\nSet your password and sign in:\n${opts.link}${addinText}\n\n${footer}`,
-    html: layout(`Join ${opts.orgName}`, escape(intro) + " Set a password to get started.", "Accept invitation", opts.link, footer, addinHtml),
+    text: `${intro}\n\nSet your password and sign in:\n${opts.link}${addinText}${twoStepText}\n\n${footer}`,
+    html: layout(`Join ${opts.orgName}`, escape(intro) + " Set a password to get started.", "Accept invitation", opts.link, footer, addinHtml + twoStepHtml),
   };
 }
 

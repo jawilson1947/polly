@@ -74,6 +74,7 @@ export async function sendInvite(opts: {
       role: opts.role,
       inviterName: opts.inviterName,
       link,
+      twoStepUrl: `${base}/two-step/setup`,
       addinSetupUrl: `${base}/admin/addin`,
       manifestUrl: `${base}${manifestPath}`,
     }),
