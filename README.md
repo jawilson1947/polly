@@ -146,8 +146,8 @@ Off until `BILLING_ENABLED=true`. Prices and dates are in `lib/billing-rules.ts`
 2. In Clover, create an Ecommerce API token with integration type **Hosted Checkout**. Set `CLOVER_ENV`, `CLOVER_MERCHANT_ID` and `CLOVER_PRIVATE_KEY`.
 3. In Clover's Hosted Checkout settings, add the webhook address `https://<site>/api/clover/webhook` and put its signing secret in `CLOVER_WEBHOOK_SECRET`.
 4. Set `CRON_SECRET` to any long random value. Vercel sends it with the daily job.
-5. Test with `CLOVER_ENV=sandbox`, a sandbox merchant and a **separate test database**. Clover can't reach `localhost`, so use a Vercel preview deployment.
-6. To go live, switch to the real merchant's values, set `CLOVER_ENV=production`, then `BILLING_ENABLED=true`. Existing organizations' 30-day trials start that day.
+5. With `BILLING_ENABLED` still off, deploy and use **Platform → Billing → Test Clover** to make a $1 payment, then refund it in Clover. With `CLOVER_ENV=production` that's real money. (With a sandbox merchant, use `CLOVER_ENV=sandbox`. Clover can't reach `localhost` either way.)
+6. To go live, set `BILLING_ENABLED=true`. Existing organizations' 30-day trials start that day.
 
 ## Scripts
 

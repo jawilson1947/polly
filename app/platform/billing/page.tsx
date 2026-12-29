@@ -3,10 +3,12 @@ import { lastPayments, listBilling } from "@/lib/billing";
 import { billingState, describeBilling, dueDate, longDate, money } from "@/lib/billing-rules";
 import { StatusBadge } from "@/components/StatusBadge";
 import { BillingMode } from "./BillingPanel";
+import { CloverTest } from "./CloverTest";
 
 export const metadata = { title: "Billing · Polly" };
 
-export default async function PlatformBilling() {
+export default async function PlatformBilling({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
+  const { test } = await searchParams;
   const rows = await listBilling();
   const last = await lastPayments();
   return (
@@ -32,6 +34,7 @@ export default async function PlatformBilling() {
           })}
         </tbody>
       </table>
+      <CloverTest returnedFrom={Number(test) || null} />
     </>
   );
 }

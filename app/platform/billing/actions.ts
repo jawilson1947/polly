@@ -7,12 +7,21 @@ import { payments, paymentMethods } from "@/db/schema";
 import { getDb } from "@/lib/db";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { getBilling, giveDays, markRefunded, recordPayment, setComplimentary, settlePayment } from "@/lib/billing";
+import { startTestPayment } from "@/lib/clover-test";
+import { redirect } from "next/navigation";
 import type { FormState } from "@/components/forms";
 
 const done = (tenantId: number) => {
   revalidatePath(`/platform/tenants/${tenantId}`);
   revalidatePath("/platform/billing");
 };
+
+export async function testPaymentAction(_prev: FormState): Promise<FormState> {
+  const me = await requirePlatformAdmin();
+  const r = await startTestPayment(me.id);
+  if (!r.ok) return { error: r.error };
+  redirect(r.href);
+}
 
 export async function setFreeAction(formData: FormData): Promise<void> {
   await requirePlatformAdmin();

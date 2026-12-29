@@ -43,6 +43,13 @@
       "when": 1798531282515,
       "tag": "0005_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1798532470143,
+      "tag": "0006_clover_tests",
+      "breakpoints": true
     }
   ]
 }

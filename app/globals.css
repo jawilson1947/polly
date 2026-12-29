@@ -258,6 +258,7 @@ table.stage-results .num { text-align: right; width: 18cqw; font-variant-numeric
 .pay-page { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; display: flex; flex-direction: column; gap: 1.1rem; }
 .pay-page h1, .pay-page p { margin: 0; }
 .billing-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .billing-tools h3 { margin: 0; font-size: 1rem; }
 .billing-tools input[type="number"] { width: 6rem; }
 

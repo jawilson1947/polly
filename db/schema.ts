@@ -124,6 +124,22 @@ export const payments = mysqlTable(
   ],
 );
 
+/** The platform owner's $1 payments that prove Clover is connected. Never linked to an organization. */
+export const cloverTests = mysqlTable(
+  "clover_tests",
+  {
+    id: id(),
+    cloverSessionId: varchar("clover_session_id", { length: 100 }),
+    cloverPaymentId: varchar("clover_payment_id", { length: 100 }),
+    status: mysqlEnum("status", ["pending", "approved", "declined"]).notNull().default("pending"),
+    /** When Clover's signed webhook arrived. */
+    confirmedAt: ts("confirmed_at"),
+    createdBy: ref("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("clover_tests_session_uq").on(t.cloverSessionId)],
+);
+
 /** Reminders already sent, so each goes out once per due date. */
 export const billingNotices = mysqlTable(
   "billing_notices",
