@@ -142,9 +142,12 @@ export function HostConsole({
         <h1>{state.pollName}</h1>
         <div className="row">
           <a className="btn-secondary" href={`/present/${sessionId}`} target="_blank" rel="noopener">Open presenter view ↗</a>
-          <span className={`badge ${ended ? "badge-danger" : state.status === "live" ? "badge-ok" : ""}`}>
-            {ended ? "Ended" : state.status === "live" ? "Live" : "Waiting to start"}
-          </span>
+          {/* Plain text once it's over: a red pill looked like a button. */}
+          {ended ? (
+            <span className="muted">Ended</span>
+          ) : (
+            <span className={`badge ${state.status === "live" ? "badge-ok" : ""}`}>{state.status === "live" ? "Live" : "Waiting to start"}</span>
+          )}
           {!ended && (
             <ConfirmButton message="End this session? Participants will see that it has ended." onConfirm={() => void end()} busy={ending}>
               {ending ? "Ending…" : "End session"}
@@ -169,6 +172,9 @@ export function HostConsole({
         </div>
       </div>
 
+      {!canDelete && isDeletable(state.status) && (
+        <p className="small muted">Only an organization admin or the person who started this session can delete it.</p>
+      )}
       {endError && !ended && <p className="alert alert-error" role="alert">{endError}</p>}
 
       <div className="console-grid">

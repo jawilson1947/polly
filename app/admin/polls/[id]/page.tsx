@@ -64,7 +64,7 @@ export default async function EditPollPage({
               {pastSessions.map((s) => (
                 <tr key={s.id}>
                   <td><code>{s.joinCode}</code></td>
-                  <td>{s.status === "ended" ? "Ended" : s.status === "live" ? <span className="badge badge-ok">Live</span> : <span className="badge">Waiting</span>}</td>
+                  <td>{s.status === "ended" ? <span className="muted">Ended</span> : s.status === "live" ? <span className="badge badge-ok">Live</span> : <span className="badge">Waiting</span>}</td>
                   <td className="muted small">{s.startedAt ? s.startedAt.toISOString().slice(0, 16).replace("T", " ") + " UTC" : "—"}</td>
                   <td>{s.joined}</td>
                   <td>
@@ -88,6 +88,9 @@ export default async function EditPollPage({
               ))}
             </tbody>
           </table>
+          {pastSessions.some((s) => isDeletable(s.status) && !mayDeleteSession(ctx.role, ctx.user.id, s.startedBy)) && (
+            <p className="small muted">You can delete the sessions you started. An organization admin can delete the others.</p>
+          )}
           {sessionCount > pastSessions.length && (
             <p className="small">
               Showing the latest {pastSessions.length}. <Link href={`/admin/polls/${poll.id}?sessions=all`} scroll={false}>Show all {sessionCount}</Link>
