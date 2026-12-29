@@ -13,6 +13,7 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 - **Daily job** (`/api/cron/billing`, set up in `vercel.json`, 15:00 UTC): reminders before and after the due date, 14 days' grace, then suspension. It won't suspend an organization that used Polly in the last 6 hours. Polls and results are kept and paying restores access.
 - **Platform billing** (`/platform/billing` and each organization's page): make free, give free days, record a check, mark a payment paid or refunded. Refunds themselves are made in Clover.
 - **$1 test payment** on Platform → Billing, for checking the real Clover connection. It works while billing is off, isn't linked to any organization, and shows whether Clover's confirmation arrived. A checklist there shows which settings are missing.
+- Fix after the first real $1 payment: Clover sends the checkout number as `checkoutSessionId`, not `data`, so Polly ignored an approved payment. The signature and merchant checks passed as built.
 - Database: migration `0006_clover_tests` adds the table for test payments. Migration `0005_billing` adds columns to `tenants` and the `payments` and `billing_notices` tables. The unused `stripe_*` columns stay for now.
 - Tests: `tests/billing.test.ts`. Tested against a simulated Clover; **the real Clover sandbox test is still to do**.
 

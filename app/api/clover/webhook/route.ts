@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { findByCloverSession, markDeclined, settlePayment } from "@/lib/billing";
 import { validSignature } from "@/lib/clover";
+import { parseCloverEvent } from "@/lib/clover-event";
 import { recordTestResult } from "@/lib/clover-test";
 import { serverEnv } from "@/lib/env";
 
@@ -19,29 +20,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Bad signature" }, { status: 401 });
   }
 
-  let event: { status?: unknown; type?: unknown; id?: unknown; merchantId?: unknown; data?: unknown };
-  try {
-    event = JSON.parse(raw);
-  } catch {
-    return NextResponse.json({ error: "Bad request" }, { status: 400 });
-  }
-  if (typeof event !== "object" || event === null) return NextResponse.json({ error: "Bad request" }, { status: 400 });
+  const event = parseCloverEvent(raw);
+  if (!event) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   if (event.merchantId !== merchantId) {
     console.warn("clover webhook: different merchant");
     return NextResponse.json({ error: "Wrong merchant" }, { status: 400 });
   }
 
-  const payment = event.type === "PAYMENT" && typeof event.data === "string" ? await findByCloverSession(event.data) : null;
+  const sessionId = event.type === "PAYMENT" ? event.checkoutSessionId : null;
+  const payment = sessionId ? await findByCloverSession(sessionId) : null;
   if (!payment) {
-    if (event.type === "PAYMENT" && typeof event.data === "string") {
-      const test = await recordTestResult(event.data, event.status, typeof event.id === "string" ? event.id : null);
-      if (test) return NextResponse.json({ ok: true, test: true });
-    }
+    if (sessionId && (await recordTestResult(sessionId, event.status, event.paymentId))) return NextResponse.json({ ok: true, test: true });
     // Not one of Polly's: accept it, so Clover doesn't keep retrying.
-    console.warn("clover webhook ignored", { type: event.type, status: event.status, fields: Object.keys(event).slice(0, 20) });
+    console.warn("clover webhook ignored", { type: event.type, status: event.status, reason: sessionId ? "unknown checkout" : "no checkout session", fields: Object.keys(JSON.parse(raw)).slice(0, 20) });
     return NextResponse.json({ ok: true, ignored: true });
   }
-  if (event.status === "APPROVED") await settlePayment(payment.id, { cloverPaymentId: typeof event.id === "string" ? event.id : null });
+  if (event.status === "APPROVED") await settlePayment(payment.id, { cloverPaymentId: event.paymentId });
   else if (event.status === "DECLINED") await markDeclined(payment.id);
   else console.warn("clover webhook: unknown status", event.status);
   return NextResponse.json({ ok: true });

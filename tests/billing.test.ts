@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parseCloverEvent } from "../lib/clover-event";
 import { addDays, addInterval, billingState, currentReminder, dueDate, money, periodFor, type BillingFacts } from "../lib/billing-rules";
 
 const d = (s: string) => new Date(`${s}T15:00:00Z`);
@@ -39,5 +40,18 @@ describe("billing dates", () => {
   });
   it("formats money", () => {
     expect([money(1995), money(19900)]).toEqual(["$19.95", "$199"]);
+  });
+});
+
+describe("Clover webhook body", () => {
+  it("reads the checkout number the way live webhooks send it", () => {
+    const live = { type: "PAYMENT", id: "PAY1", merchantId: "MID", created: 1, status: "APPROVED", message: "Approved", checkoutSessionId: "abc" };
+    expect(parseCloverEvent(JSON.stringify(live))).toEqual({ type: "PAYMENT", status: "APPROVED", merchantId: "MID", paymentId: "PAY1", checkoutSessionId: "abc" });
+  });
+  it("accepts the older form and rejects anything else", () => {
+    expect(parseCloverEvent('{"type":"PAYMENT","data":"old"}')?.checkoutSessionId).toBe("old");
+    expect(parseCloverEvent('{"type":"PAYMENT"}')?.checkoutSessionId).toBeNull();
+    expect(parseCloverEvent("not json")).toBeNull();
+    expect(parseCloverEvent("[]")).toBeNull();
   });
 });
