@@ -5,6 +5,16 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 
 ## 2026-12-29
 
+### Billing with Clover Hosted Checkout (switched off)
+- Nothing changes for anyone until `BILLING_ENABLED=true` is set. **Run `npm run db:migrate` before deploying this version.**
+- **$19.95 a month or $199 a year**, paid on Clover's page each time; nothing renews automatically. New organizations get a 30-day trial. Organizations that already exist start theirs the day billing is switched on. Oakwood University Church is free (set by the migration).
+- **Billing page** (`/admin/billing`, organization admins only): status and due date, both plans, payment history, and a payment link to forward to someone without a Polly account (`/pay/...`). The link can be replaced.
+- A payment counts only when Clover's signed webhook (`/api/clover/webhook`) confirms it, exactly once. Paying early or in the grace period runs from the old due date.
+- **Daily job** (`/api/cron/billing`, set up in `vercel.json`, 15:00 UTC): reminders before and after the due date, 14 days' grace, then suspension. It won't suspend an organization that used Polly in the last 6 hours. Polls and results are kept and paying restores access.
+- **Platform billing** (`/platform/billing` and each organization's page): make free, give free days, record a check, mark a payment paid or refunded. Refunds themselves are made in Clover.
+- Database: migration `0005_billing` adds columns to `tenants` and the `payments` and `billing_notices` tables. The unused `stripe_*` columns stay for now.
+- Tests: `tests/billing.test.ts`. Tested against a simulated Clover; **the real Clover sandbox test is still to do**.
+
 ### Delete a session
 - Any session that isn't live (waiting or ended) has a **Delete** button in the poll's Sessions list and on the session page. A warning says how many participants and answers will be removed. Deleting is permanent.
 - Organization admins can delete any session; facilitators only the ones they started. A live session must be ended first. Deleting a waiting session tells anyone who already joined that it's over. The server checks all of this again when deleting.

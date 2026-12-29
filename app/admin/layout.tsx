@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { getMemberships, getTenantContext, requireUser } from "@/lib/auth/guards";
 import { AppHeader } from "@/components/AppHeader";
 import { OrgSwitcher } from "./OrgSwitcher";
+import { billingEnabled, canPay, getBilling } from "@/lib/billing";
+import { BillingBanner } from "@/components/billing/BillingBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +14,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const nav = [{ href: "/admin", label: "Polls" }];
   if (ctx?.role === "admin") nav.push({ href: "/admin/users", label: "Users" });
   if (ctx) nav.push({ href: "/admin/addin", label: "PowerPoint add-in" });
+  // Billing shows only once it's switched on, and only to organization admins.
+  const billing = billingEnabled() && ctx?.role === "admin" ? await getBilling(ctx.tenant.id) : null;
+  if (billing) nav.push({ href: "/admin/billing", label: "Billing" });
   if (user.isPlatformAdmin) nav.push({ href: "/platform", label: "Platform" });
   return (
     <>
@@ -20,7 +25,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         nav={nav}
         context={ctx ? <OrgSwitcher current={ctx.tenant.id} options={memberships} /> : undefined}
       />
-      <main className="page">{children}</main>
+      <main className="page">
+        {billing && canPay(billing) && <BillingBanner billing={billing} />}
+        {children}
+      </main>
     </>
   );
 }

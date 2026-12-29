@@ -84,6 +84,17 @@ export function inviteEmail(opts: { to: string; orgName: string; role: string; i
   };
 }
 
+/** Billing reminders and receipts. */
+export function billingEmail(opts: { to: string; subject: string; heading: string; lines: string[]; buttonText: string; link: string }): Message {
+  const footer = "Questions? Write to ouc-it@oucsda.org.";
+  return {
+    to: opts.to,
+    subject: opts.subject,
+    text: `${opts.lines.join("\n\n")}\n\n${opts.buttonText}:\n${opts.link}\n\n${footer}`,
+    html: layout(opts.heading, opts.lines.map(escape).join("<br><br>"), opts.buttonText, opts.link, footer),
+  };
+}
+
 export function resetEmail(opts: { to: string; link: string }): Message {
   const footer = "This link expires in 1 hour. If you didn't ask to reset your password, ignore this email.";
   return {

@@ -12,6 +12,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
         user={user}
         nav={[
           { href: "/platform", label: "Organizations" },
+          { href: "/platform/billing", label: "Billing" },
           { href: "/platform/admins", label: "Platform admins" },
           { href: "/admin", label: "Organization view" },
         ]}

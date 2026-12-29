@@ -246,6 +246,21 @@ table.stage-results .num { text-align: right; width: 18cqw; font-variant-numeric
   .stage-host:not(.stage-dark) .polly-wordmark { color: #0F3B37 !important; }
 }
 
+/* ---- Billing ---- */
+.banner { margin: 0 0 1.25rem; display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.alert-warn { background: var(--warn-bg); color: var(--warn); }
+.banner a { color: inherit; font-weight: 600; }
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.plan { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.plan-price { font-size: 1.9rem; font-weight: 800; line-height: 1.1; margin: 0; }
+.plan-price span { font-size: 1rem; font-weight: 400; color: var(--muted); }
+.plan p { margin: 0; }
+.pay-page { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; display: flex; flex-direction: column; gap: 1.1rem; }
+.pay-page h1, .pay-page p { margin: 0; }
+.billing-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.billing-tools h3 { margin: 0; font-size: 1rem; }
+.billing-tools input[type="number"] { width: 6rem; }
+
 /* ---- PowerPoint add-in setup page ---- */
 .addin-section { margin: 1rem 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .addin-section p { margin: 0; }

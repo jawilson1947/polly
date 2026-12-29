@@ -52,7 +52,7 @@ export async function setTenantStatusAction(formData: FormData): Promise<void> {
   await requirePlatformAdmin();
   const tenantId = Number(formData.get("tenantId"));
   const status = z.enum(["active", "suspended", "closed"]).parse(formData.get("status"));
-  await getDb().update(tenants).set({ status }).where(eq(tenants.id, tenantId));
+  await getDb().update(tenants).set({ status, billingSuspendedAt: null }).where(eq(tenants.id, tenantId));
   revalidatePath(`/platform/tenants/${tenantId}`);
   revalidatePath("/platform");
 }

@@ -5,6 +5,8 @@ import { getDb } from "@/lib/db";
 import { tenantMembers, tenants, users } from "@/db/schema";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PlatformInviteForm } from "../../forms";
+import { getBilling } from "@/lib/billing";
+import { BillingPanel } from "../../billing/BillingPanel";
 import { platformResendInviteAction, setTenantStatusAction } from "../../actions";
 
 export const metadata = { title: "Organization · Polly" };
@@ -23,6 +25,7 @@ export default async function TenantPage({
   const db = getDb();
   const [tenant] = await db.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1);
   if (!tenant) notFound();
+  const billing = await getBilling(tenant.id);
   const members = await db
     .select({ userId: users.id, email: users.email, name: users.name, role: tenantMembers.role, hasPassword: users.passwordHash, lastLoginAt: users.lastLoginAt })
     .from(tenantMembers)
@@ -37,7 +40,7 @@ export default async function TenantPage({
         <h1>{tenant.name} <StatusBadge status={tenant.status} /></h1>
         <form action={setTenantStatusAction} className="row">
           <input type="hidden" name="tenantId" value={tenant.id} />
-          {tenant.status === "active" ? (
+          {billing?.billingSuspendedAt ? null : tenant.status === "active" || tenant.status === "past_due" ? (
             <button className="btn-danger" name="status" value="suspended">Suspend</button>
           ) : (
             <button className="btn-secondary" name="status" value="active">Reactivate</button>
@@ -45,7 +48,8 @@ export default async function TenantPage({
         </form>
       </div>
       {created && <p className="alert alert-ok">Organization created and the invitation was sent.</p>}
-      <p className="muted small">Short name: {tenant.slug} · Created {tenant.createdAt.toISOString().slice(0, 10)} · Billing: not set up yet</p>
+      <p className="muted small">Short name: {tenant.slug} · Created {tenant.createdAt.toISOString().slice(0, 10)}</p>
+      {billing && <BillingPanel billing={billing} />}
 
       <h2>Members</h2>
       {members.length === 0 ? (

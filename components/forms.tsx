@@ -6,11 +6,13 @@ import { useId, useRef, type ReactNode } from "react";
 /** Result of a form action. `fields` refills inputs after an error (React resets forms after each submit). */
 export type FormState = { error?: string; message?: string; fields?: Record<string, string> } | undefined;
 
-export function SubmitButton({ children, pendingText, className }: { children: ReactNode; pendingText?: string; className?: string }) {
-  const { pending } = useFormStatus();
+export function SubmitButton({ children, pendingText, className, name, value }: { children: ReactNode; pendingText?: string; className?: string; name?: string; value?: string }) {
+  const { pending, data } = useFormStatus();
+  // With several submit buttons in a form, only the one clicked shows the pending text.
+  const mine = pending && (!name || data?.get(name) === value);
   return (
-    <button type="submit" className={className ?? "btn"} disabled={pending} aria-disabled={pending}>
-      {pending ? (pendingText ?? "Working…") : children}
+    <button type="submit" name={name} value={value} className={className ?? "btn"} disabled={pending} aria-disabled={pending}>
+      {mine ? (pendingText ?? "Working…") : children}
     </button>
   );
 }

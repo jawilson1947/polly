@@ -40,7 +40,7 @@ export type { TenantRole } from "../lib/constants";
 // Platform: plans, tenants, users
 // ---------------------------------------------------------------------------
 
-/** Billing plans. Flat monthly fee with a discounted annual price (amounts live in Stripe). */
+/** Not used: prices are in lib/billing-rules.ts. Kept, with the tenants' stripe_* columns, for a later cleanup migration. */
 export const plans = mysqlTable("plans", {
   id: id(),
   name: varchar("name", { length: 100 }).notNull(),
@@ -65,6 +65,16 @@ export const tenants = mysqlTable(
     stripeCustomerId: varchar("stripe_customer_id", { length: 100 }),
     stripeSubscriptionId: varchar("stripe_subscription_id", { length: 100 }),
     settings: json("settings").$type<TenantSettings>(),
+    /** Free forever: no trial, reminders or suspension. */
+    isComplimentary: boolean("is_complimentary").notNull().default(false),
+    /** End of the free trial. Null until billing is switched on (see ensureTrial). */
+    trialEndsAt: ts("trial_ends_at"),
+    /** Paid up to this moment. */
+    paidThrough: ts("paid_through"),
+    /** Set when billing (not the platform owner) suspended the organization, so a payment can lift it. */
+    billingSuspendedAt: ts("billing_suspended_at"),
+    /** Raised to replace the forwardable payment link; the link is signed with it. */
+    payLinkVersion: int("pay_link_version", { unsigned: true }).notNull().default(1),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -76,6 +86,57 @@ export type TenantSettings = {
   defaultThemeId?: number;
   privacyNotice?: string;
 };
+
+export const paymentMethods = ["clover", "check", "cash", "other"] as const;
+
+/** One row per checkout or manually recorded payment. */
+export const payments = mysqlTable(
+  "payments",
+  {
+    id: id(),
+    tenantId: ref("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    billingInterval: mysqlEnum("billing_interval", ["monthly", "annual"]).notNull(),
+    amountCents: int("amount_cents", { unsigned: true }).notNull(),
+    method: mysqlEnum("method", paymentMethods).notNull(),
+    status: mysqlEnum("status", ["pending", "paid", "declined", "expired", "refunded"]).notNull().default("pending"),
+    /** Clover's checkout session; its webhook refers to this. */
+    cloverSessionId: varchar("clover_session_id", { length: 100 }),
+    cloverPaymentId: varchar("clover_payment_id", { length: 100 }),
+    /** The time this payment bought. Set when it's paid. */
+    periodStart: ts("period_start"),
+    periodEnd: ts("period_end"),
+    /** Who asked for the receipt, when it isn't an admin (payment link). */
+    receiptEmail: varchar("receipt_email", { length: 254 }),
+    /** Null when someone paid through the payment link. */
+    createdBy: ref("created_by").references(() => users.id, { onDelete: "set null" }),
+    note: varchar("note", { length: 300 }),
+    paidAt: ts("paid_at"),
+    refundedAt: ts("refunded_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("payments_clover_session_uq").on(t.cloverSessionId),
+    uniqueIndex("payments_clover_payment_uq").on(t.cloverPaymentId),
+    index("payments_tenant_idx").on(t.tenantId, t.createdAt),
+  ],
+);
+
+/** Reminders already sent, so each goes out once per due date. */
+export const billingNotices = mysqlTable(
+  "billing_notices",
+  {
+    tenantId: ref("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    kind: varchar("kind", { length: 40 }).notNull(),
+    dueAt: ts("due_at").notNull(),
+    sentAt: ts("sent_at").notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.kind, t.dueAt] })],
+);
 
 /** People who sign in (platform owner, tenant admins, facilitators). Email + password. */
 export const users = mysqlTable(

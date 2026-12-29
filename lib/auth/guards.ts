@@ -84,6 +84,19 @@ export async function requireTenant(roles?: TenantRole[]): Promise<TenantContext
   return ctx;
 }
 
+/**
+ * For the billing page: an organization admin, even while billing has suspended the
+ * organization, so they can pay. The page itself checks who did the suspending.
+ */
+export async function requireBillingAdmin(): Promise<TenantContext> {
+  await requireUser();
+  const ctx = await getTenantContext();
+  if (!ctx) redirect("/admin/no-organization");
+  if (ctx.tenant.status === "closed") redirect("/admin/suspended");
+  if (ctx.role !== "admin") redirect(ctx.tenant.status === "suspended" ? "/admin/suspended" : "/admin");
+  return ctx;
+}
+
 /** True if the user is a member of the tenant (used when switching organizations). */
 export async function isMember(userId: number, tenantId: number): Promise<boolean> {
   const rows = await getDb()

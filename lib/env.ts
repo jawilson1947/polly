@@ -20,6 +20,17 @@ const schema = z.object({
   /** Optional "Sign in with Google". Both must be set for the button to appear. */
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /** Billing is off unless this is exactly "true". */
+  BILLING_ENABLED: z.string().optional(),
+  /** Clover Hosted Checkout. Sandbox unless CLOVER_ENV is "production". */
+  CLOVER_ENV: z.string().optional(),
+  CLOVER_MERCHANT_ID: z.string().optional(),
+  CLOVER_PRIVATE_KEY: z.string().optional(),
+  CLOVER_WEBHOOK_SECRET: z.string().optional(),
+  /** Tests only: a stand-in for Clover's API. */
+  CLOVER_API_URL: z.string().optional(),
+  /** Vercel sends this with the daily billing job. */
+  CRON_SECRET: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof schema>;
