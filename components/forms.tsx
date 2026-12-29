@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import type { ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 
 /** Result of a form action. `fields` refills inputs after an error (React resets forms after each submit). */
 export type FormState = { error?: string; message?: string; fields?: Record<string, string> } | undefined;
@@ -22,19 +22,52 @@ export function FormMessage({ state }: { state: FormState }) {
   return null;
 }
 
-/** A submit button that asks for confirmation first. */
-export function ConfirmButton({ children, message, className }: { children: ReactNode; message: string; className?: string }) {
+/**
+ * A button that asks for confirmation in the page. (Browsers can silently block
+ * window.confirm, which makes a button look dead.) Without `onConfirm`, confirming
+ * submits the surrounding form.
+ */
+export function ConfirmButton({
+  children,
+  message,
+  className,
+  onConfirm,
+  busy = false,
+}: {
+  children: ReactNode;
+  message: string;
+  className?: string;
+  onConfirm?: () => void;
+  busy?: boolean;
+}) {
   const { pending } = useFormStatus();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const messageId = useId();
+  const disabled = pending || busy;
+  const close = () => dialog.current?.close();
   return (
-    <button
-      type="submit"
-      className={className ?? "btn-danger"}
-      disabled={pending}
-      onClick={(e) => {
-        if (!window.confirm(message)) e.preventDefault();
-      }}
-    >
-      {children}
-    </button>
+    <>
+      <button type="button" className={className ?? "btn-danger"} disabled={disabled} aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+        {children}
+      </button>
+      <dialog ref={dialog} className="confirm-dialog" aria-labelledby={messageId}>
+        <p id={messageId}>{message}</p>
+        <div className="row">
+          <button type="button" className="btn-secondary" onClick={close}>Cancel</button>
+          <button
+            type={onConfirm ? "button" : "submit"}
+            className="btn-danger"
+            disabled={disabled}
+            onClick={() => {
+              onConfirm?.();
+              // Close after the click has submitted the form.
+              setTimeout(close, 0);
+            }}
+          >
+            {children}
+          </button>
+        </div>
+      </dialog>
+    </>
   );
 }

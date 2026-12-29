@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireTenant } from "@/lib/auth/guards";
 import { listPollSessions, loadPoll } from "@/lib/polls";
 import { deleteSessionAction, startSessionAction } from "../../sessions/actions";
-import { deleteSessionWarning, mayDeleteSession } from "@/lib/session-rules";
+import { deleteSessionWarning, isDeletable, mayDeleteSession } from "@/lib/session-delete";
 import { PollEditor } from "../PollEditor";
 import { ConfirmButton } from "@/components/forms";
 import { deletePollAction, duplicatePollAction } from "../../actions";
@@ -51,7 +51,7 @@ export default async function EditPollPage({
         <p className="alert alert-error">This poll still has sessions, so it can&apos;t be deleted. Delete its sessions below first, or keep the poll and its results.</p>
       )}
       {notice === "session_deleted" && <p className="alert alert-ok">Session deleted.</p>}
-      {notice === "session_not_ended" && <p className="alert alert-error">That session is still running. Open its console and end it before deleting it.</p>}
+      {notice === "session_is_live" && <p className="alert alert-error">That session is live. Open its console and end it before deleting it.</p>}
       {notice === "session_not_allowed" && <p className="alert alert-error">Only an organization admin or the person who started a session can delete it.</p>}
       {notice === "session_not_found" && <p className="alert alert-error">That session no longer exists. It may already have been deleted.</p>}
       {notice === "no_questions" && <p className="alert alert-error">Add at least one question and save before starting a session.</p>}
@@ -70,13 +70,13 @@ export default async function EditPollPage({
                   <td>
                     <div className="row">
                       <Link href={`/admin/sessions/${s.id}`}>{s.status === "ended" ? "View results" : "Open console"}</Link>
-                      {s.status === "ended" && mayDeleteSession(ctx.role, ctx.user.id, s.startedBy) && (
+                      {isDeletable(s.status) && mayDeleteSession(ctx.role, ctx.user.id, s.startedBy) && (
                         <form action={deleteSessionAction}>
                           <input type="hidden" name="sessionId" value={s.id} />
                           {showAll && <input type="hidden" name="all" value="1" />}
                           <ConfirmButton
                             className="btn-link small btn-link-danger"
-                            message={deleteSessionWarning({ code: s.joinCode, startedAt: s.startedAt, joined: s.joined, collectsNames: s.registrationMode !== "anonymous" })}
+                            message={deleteSessionWarning({ code: s.joinCode, status: s.status, startedAt: s.startedAt, joined: s.joined, collectsNames: s.registrationMode !== "anonymous" })}
                           >
                             Delete<span className="sr-only"> session {s.joinCode}</span>
                           </ConfirmButton>

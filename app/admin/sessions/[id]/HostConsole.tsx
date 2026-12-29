@@ -5,6 +5,7 @@ import { useCountdown, usePolling, useRealtime } from "@/lib/use-realtime";
 import { channels, EVENTS, type AnswerType, type LiveResults, type PublicState } from "@/lib/live-types";
 import { deleteSessionAction, sessionControlAction } from "../actions";
 import { ConfirmButton } from "@/components/forms";
+import { deleteSessionWarning, isDeletable } from "@/lib/session-delete";
 import type { ConsoleUpdate } from "@/lib/session-control";
 import { Results } from "@/components/live/Results";
 
@@ -18,17 +19,21 @@ export function HostConsole({
   qrSvg,
   questions,
   initial,
-  deleteWarning,
+  canDelete,
+  startedAt,
 }: {
   sessionId: number;
   joinUrl: string;
   qrSvg: string;
   questions: QuestionItem[];
   initial: ConsoleUpdate;
-  /** Text to confirm deleting this session; null when this person may not delete it. */
-  deleteWarning: string | null;
+  /** Whether this person may delete the session (it must not be live either). */
+  canDelete: boolean;
+  startedAt: number | null;
 }) {
   const [gone, setGone] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const [endError, setEndError] = useState<string | null>(null);
   const [state, setState] = useState<PublicState>(initial.state);
   const [results, setResults] = useState<LiveResults | null>(initial.results);
   const [joined, setJoined] = useState(initial.joined);
@@ -88,6 +93,27 @@ export function HostConsole({
       else setGone(true);
     });
 
+  // Ending goes straight to the API, so it works even while another command is still running.
+  const end = async () => {
+    setEnding(true);
+    setEndError(null);
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}/control`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ op: "end" }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (res.ok) apply(await res.json());
+      else if (res.status === 404) setGone(true);
+      else setEndError(res.status === 401 ? "You've been signed out. Sign in again, then end the session." : "The session couldn't be ended. Try again.");
+    } catch {
+      setEndError("The session couldn't be ended. Check your connection and try again.");
+    } finally {
+      setEnding(false);
+    }
+  };
+
   // When the countdown reaches zero, lock the question (the server also refuses late answers on its own).
   useEffect(() => {
     if (q && q.timed && !q.closed && secondsLeft === 0 && autoClosedFor.current !== q.id) {
@@ -120,24 +146,30 @@ export function HostConsole({
             {ended ? "Ended" : state.status === "live" ? "Live" : "Waiting to start"}
           </span>
           {!ended && (
-            <button
-              className="btn-danger"
-              disabled={pending}
-              onClick={() => {
-                if (window.confirm("End this session? Participants will see that it has ended.")) run({ op: "end" });
-              }}
-            >
-              End session
-            </button>
+            <ConfirmButton message="End this session? Participants will see that it has ended." onConfirm={() => void end()} busy={ending}>
+              {ending ? "Ending…" : "End session"}
+            </ConfirmButton>
           )}
-          {ended && deleteWarning && (
+          {canDelete && isDeletable(state.status) && (
             <form action={deleteSessionAction}>
               <input type="hidden" name="sessionId" value={sessionId} />
-              <ConfirmButton message={deleteWarning}>Delete session</ConfirmButton>
+              <ConfirmButton
+                message={deleteSessionWarning({
+                  code: state.code,
+                  status: state.status,
+                  startedAt: startedAt === null ? null : new Date(startedAt),
+                  joined,
+                  collectsNames: state.registrationMode !== "anonymous",
+                })}
+              >
+                Delete session
+              </ConfirmButton>
             </form>
           )}
         </div>
       </div>
+
+      {endError && !ended && <p className="alert alert-error" role="alert">{endError}</p>}
 
       <div className="console-grid">
         <aside className="card stack join-card">

@@ -8,7 +8,8 @@ let client: Ably.Rest | undefined;
 export function ablyRest(): Ably.Rest | null {
   const key = serverEnv().ABLY_API_KEY;
   if (!key) return null;
-  client ??= new Ably.Rest({ key });
+  // Short limits: if Ably is slow, the facilitator's buttons must not wait on it.
+  client ??= new Ably.Rest({ key, httpRequestTimeout: 3000, httpMaxRetryDuration: 4000, httpMaxRetryCount: 1 });
   return client;
 }
 

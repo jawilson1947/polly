@@ -6,7 +6,8 @@ import { polls, questionOptions, questions, responseChoices, responses, sessionQ
 import { ablyRest } from "@/lib/realtime";
 import { choiceResults, multiChoiceResults, typedResults, yesNoResults } from "@/lib/tally";
 import { channels, EVENTS, type LiveResults, type PublicState } from "@/lib/live-types";
-import { CODE_RE, isAcceptingAnswers, mayDeleteSession, normalizeCode, randomCode } from "@/lib/session-rules";
+import { CODE_RE, isAcceptingAnswers, normalizeCode, randomCode } from "@/lib/session-rules";
+import { isDeletable, mayDeleteSession } from "@/lib/session-delete";
 import { isChoiceType, type TenantRole } from "@/lib/constants";
 export { CODE_RE, isAcceptingAnswers, normalizeCode };
 
@@ -253,10 +254,10 @@ export async function reloadSession(sessionId: number): Promise<SessionRow | nul
   return s ?? null;
 }
 
-export type DeleteSessionResult = "deleted" | "not_found" | "not_allowed" | "not_ended";
+export type DeleteSessionResult = "deleted" | "not_found" | "not_allowed" | "is_live";
 
 /**
- * Permanently deletes an ended session. Its questions, participants and answers go with it
+ * Permanently deletes a session that isn't live. Its questions, participants and answers go with it
  * (foreign keys cascade). The DELETE repeats every rule, so nothing can change between the
  * check and the delete.
  */
@@ -267,18 +268,24 @@ export async function deleteSession(
   const s = Number.isInteger(sessionId) ? await getSession(who.tenantId, sessionId) : null;
   if (!s) return { result: "not_found", pollId: null };
   if (!mayDeleteSession(who.role, who.userId, s.startedBy)) return { result: "not_allowed", pollId: s.pollId };
-  if (s.status !== "ended") return { result: "not_ended", pollId: s.pollId };
+  if (!isDeletable(s.status)) return { result: "is_live", pollId: s.pollId };
   const [res] = await getDb()
     .delete(sessions)
     .where(
       and(
         eq(sessions.id, s.id),
         eq(sessions.tenantId, who.tenantId),
-        eq(sessions.status, "ended"),
+        sql`${sessions.status} <> 'live'`,
         who.role === "admin" ? undefined : eq(sessions.startedBy, who.userId),
       ),
     );
-  return { result: res.affectedRows === 1 ? "deleted" : "not_found", pollId: s.pollId };
+  if (res.affectedRows !== 1) {
+    // Someone started it, or deleted it, a moment ago.
+    return { result: (await reloadSession(s.id)) ? "is_live" : "not_found", pollId: s.pollId };
+  }
+  // Phones and screens that were waiting are told it's over.
+  if (s.status === "lobby") await publishState({ ...s, status: "ended" });
+  return { result: "deleted", pollId: s.pollId };
 }
 
 // ---------------------------------------------------------------------------

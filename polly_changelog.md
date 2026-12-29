@@ -6,11 +6,13 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 ## 2026-12-29
 
 ### Delete a session
-- Ended sessions have a **Delete** button in the poll's Sessions list and on the session page. A warning says how many participants and answers will be removed. Deleting is permanent.
-- Organization admins can delete any session; facilitators only the ones they started. A session that's waiting or live must be ended first. The server checks all of this again when deleting.
+- Any session that isn't live (waiting or ended) has a **Delete** button in the poll's Sessions list and on the session page. A warning says how many participants and answers will be removed. Deleting is permanent.
+- Organization admins can delete any session; facilitators only the ones they started. A live session must be ended first. Deleting a waiting session tells anyone who already joined that it's over. The server checks all of this again when deleting.
 - The poll and its other sessions aren't affected. Once all of a poll's sessions are deleted, the poll itself can be deleted; its message now says so.
 - The Sessions list shows how many people joined, and has a **Show all** link when there are more than 20.
 - A console, presenter view, slide or phone still open on a deleted session says so instead of failing.
+- Fix: **End session** could look clickable but do nothing, either because the browser was blocking pop-up confirmations or because another command was still running. Confirmations now appear in the page (here and everywhere else Polly asks "are you sure?"), ending a session no longer waits for other commands, disabled red buttons look disabled, and a failure shows a message.
+- A slow connection to Ably can hold up the facilitator's buttons for only a few seconds.
 - No database changes: the existing foreign keys remove a session's questions, participants and answers.
 
 ## 2026-12-28

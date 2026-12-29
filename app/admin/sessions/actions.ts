@@ -16,7 +16,7 @@ export async function startSessionAction(formData: FormData): Promise<void> {
   redirect(`/admin/sessions/${result}`);
 }
 
-/** Permanently deletes an ended session, then returns to its poll with a message. */
+/** Permanently deletes a session that isn't live, then returns to its poll with a message. */
 export async function deleteSessionAction(formData: FormData): Promise<void> {
   const ctx = await requireTenant();
   const { result, pollId } = await deleteSession(
