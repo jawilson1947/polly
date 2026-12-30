@@ -4,6 +4,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { OrgSwitcher } from "./OrgSwitcher";
 import { billingEnabled, canPay, getBilling } from "@/lib/billing";
 import { BillingBanner } from "@/components/billing/BillingBanner";
+import { SiteFooter } from "@/components/site/SiteFooter";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         {billing && canPay(billing) && <BillingBanner billing={billing} />}
         {children}
       </main>
+      <SiteFooter />
     </>
   );
 }

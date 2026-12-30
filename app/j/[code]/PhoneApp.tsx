@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useCountdown, usePolling, useRealtime } from "@/lib/use-realtime";
 import { channels, EVENTS, type MyAnswer, type PublicState } from "@/lib/live-types";
 import { PollyLogo } from "@/components/Logo";
+import { InfoLink } from "@/components/site/InfoLink";
 
 const STORAGE_KEY = "polly_device";
 
@@ -356,7 +357,7 @@ function RegisterForm({ state, onSubmit }: { state: PublicState; onSubmit: (f: {
           </label>
         )}
         <button className="btn btn-big" disabled={busy}>{busy ? "Joining…" : "Join"}</button>
-        <p className="small muted">The organization running this poll can see your answers along with the details you enter here.</p>
+        <div className="small muted">The organization running this poll can see your answers along with the details you enter here. <InfoLink id="privacy">Read about privacy</InfoLink></div>
       </form>
     </main>
   );

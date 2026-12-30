@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SUPPORT_EMAIL } from "@/lib/site";
 
 /** What happened after coming back from Clover. While Clover's confirmation is on its way, it checks again every few seconds. */
 export function PaymentResult({ result, status }: { result: string; status: string | null }) {
@@ -23,7 +24,7 @@ export function PaymentResult({ result, status }: { result: string; status: stri
       <p className="alert alert-warn" role="status">
         {tries < 40
           ? "Confirming your payment with Clover. This usually takes a few seconds…"
-          : "Clover hasn't confirmed the payment yet. Please don't pay again. If this page doesn't show it within an hour, contact ouc-it@oucsda.org."}
+          : `Clover hasn't confirmed the payment yet. Please don't pay again. If this page doesn't show it within an hour, contact ${SUPPORT_EMAIL}.`}
       </p>
     );
   if (status === "declined" || result === "failure") return <p className="alert alert-error" role="alert">The payment didn&apos;t go through and Polly wasn&apos;t paid. Try again, or use another card.</p>;

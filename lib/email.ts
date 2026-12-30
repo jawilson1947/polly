@@ -1,5 +1,6 @@
 import "server-only";
 import { serverEnv } from "@/lib/env";
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from "@/lib/site";
 
 type Message = { to: string; subject: string; text: string; html: string };
 
@@ -94,7 +95,7 @@ export function inviteEmail(opts: { to: string; orgName: string; role: string; i
 
 /** Billing reminders and receipts. */
 export function billingEmail(opts: { to: string; subject: string; heading: string; lines: string[]; buttonText: string; link: string }): Message {
-  const footer = "Questions? Write to ouc-it@oucsda.org.";
+  const footer = `Questions? Write to ${SUPPORT_EMAIL} or call ${SUPPORT_PHONE}.`;
   return {
     to: opts.to,
     subject: opts.subject,
@@ -118,7 +119,7 @@ export function twoStepResetEmail(opts: { to: string; byName: string; link: stri
     `${opts.byName} turned off two-step sign-in for your Polly account, so you can sign in with just your password or Google. You've been signed out everywhere.`,
     "To turn it back on, sign in and choose Two-step sign-in at the top of the page. You can then delete the old Polly entry from your authenticator app.",
   ];
-  const footer = "If you didn't ask for this, change your password and write to ouc-it@oucsda.org.";
+  const footer = `If you didn't ask for this, change your password and write to ${SUPPORT_EMAIL}.`;
   return {
     to: opts.to,
     subject: "Two-step sign-in was turned off for your Polly account",

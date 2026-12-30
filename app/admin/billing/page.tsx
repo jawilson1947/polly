@@ -9,6 +9,7 @@ import { PaymentTable } from "@/components/billing/PaymentTable";
 import { ConfirmButton } from "@/components/forms";
 import { CopyBox } from "../addin/CopyBox";
 import { payAction, replacePayLinkAction } from "./actions";
+import { SUPPORT_EMAIL } from "@/lib/site";
 
 export const metadata = { title: "Billing · Polly" };
 
@@ -37,7 +38,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <>
             <h2>Pay for {ctx.tenant.name}</h2>
             <p className="small muted">Paying early doesn&apos;t lose any days: the new period starts when the current one ends.</p>
-            {cloverSettings() ? <PlanForms action={payAction} /> : <p className="empty">Online payment isn&apos;t available yet. Contact ouc-it@oucsda.org.</p>}
+            {cloverSettings() ? <PlanForms action={payAction} /> : <p className="empty">Online payment isn&apos;t available yet. Contact {SUPPORT_EMAIL}.</p>}
             <section className="card addin-section">
               <h2>Does someone else pay the bills?</h2>
               <p>Send them this link. They can pay without a Polly account, and see only your organization&apos;s name, plan prices and due date.</p>

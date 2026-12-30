@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PollyLogo } from "@/components/Logo";
+import { SiteFooter } from "@/components/site/SiteFooter";
 
 export default function Home() {
   return (
@@ -12,6 +13,7 @@ export default function Home() {
           <Link href="/login" className="btn-secondary">Facilitator sign in</Link>
         </p>
       </main>
+      <SiteFooter onDark />
     </div>
   );
 }

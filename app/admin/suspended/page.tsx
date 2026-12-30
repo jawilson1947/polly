@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTenantContext, requireUser } from "@/lib/auth/guards";
 import { billingEnabled, canPay, getBilling } from "@/lib/billing";
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from "@/lib/site";
 
 export default async function SuspendedPage() {
   await requireUser();
@@ -25,7 +26,7 @@ export default async function SuspendedPage() {
     <>
       <h1>Account suspended</h1>
       <p className="muted">
-        {ctx?.tenant.name ?? "This organization"} is currently suspended. Contact Polly support at ouc-it@oucsda.org to restore access.
+        {ctx?.tenant.name ?? "This organization"} is currently suspended. Contact Polly support at {SUPPORT_EMAIL} or {SUPPORT_PHONE} to restore access.
       </p>
     </>
   );

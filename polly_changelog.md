@@ -5,6 +5,12 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 
 ## 2026-12-29
 
+### Footer with About, Privacy and Support
+- Every page except slides and the presenter view has a footer. Its links open pop-ups; the same text is at `/about`, `/privacy` and `/support` for direct links.
+- The text is in `components/site/info.tsx`. The company name, support email, phone, hours and the privacy page's date are in `lib/site.ts`.
+- `support@poll-y.com` replaces `ouc-it@oucsda.org` wherever users see a contact address. The platform admin sign-in is unchanged.
+- The name and email form for polls links to the privacy text.
+
 ### Two-step sign-in for everyone
 - The header has a **Two-step sign-in** link. It's optional for organization users and still required for platform admins.
 - **Reset two-step** for someone who lost their phone and recovery codes: organization admins on the Users page, platform admins on an organization's page. The person is signed out everywhere and gets an email.

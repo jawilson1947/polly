@@ -133,7 +133,7 @@ main.landing p.landing-tagline { margin: 1.5rem 0 2.25rem; max-width: 16ch; colo
 .landing-actions .btn-secondary:hover { background: rgb(255 255 255 / 0.1); color: #fff; border-color: #fff; }
 
 /* ---- Phone pages and the payment link: a teal band across the top holds the logo ---- */
-.phone-shell, body:has(> .pay-page) { background: linear-gradient(var(--ink) 0 4.25rem, var(--amber) 4.25rem calc(4.25rem + 3px), var(--page) calc(4.25rem + 3px)) no-repeat, var(--page); }
+.phone-shell, .pay-shell { background: linear-gradient(var(--ink) 0 4.25rem, var(--amber) 4.25rem calc(4.25rem + 3px), var(--page) calc(4.25rem + 3px)) no-repeat, var(--page); }
 .phone-card, .pay-page { padding-top: 0; }
 .phone-card > .brand, .pay-page > .brand, .phone-top { height: 4.25rem; margin: 0 0 0.75rem; display: flex; align-items: center; }
 .phone-card > .muted:first-child { margin-top: 6rem; }
@@ -150,6 +150,39 @@ main.landing p.landing-tagline { margin: 1.5rem 0 2.25rem; max-width: 16ch; colo
 .countdown { color: var(--ink); background: var(--bg); border: 2px solid var(--teal); }
 .countdown-low { color: var(--danger); border-color: var(--danger); }
 
+/* ---- Footer, and the About, Privacy and Support pop-ups and pages ---- */
+.site-footer { width: 100%; max-width: 64rem; margin: 0 auto; padding: 1.25rem 1.5rem 1.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
+.site-footer nav { display: flex; gap: 1.5rem; }
+.site-footer nav > a { color: var(--teal-dark); font-weight: 600; text-decoration: none; padding: 0.4rem 0; }
+.site-footer nav > a:hover { text-decoration: underline; }
+.site-footer > p { margin: 0; }
+.site-footer-dark { border-color: rgb(255 255 255 / 0.18); color: #c5ddd8; }
+.site-footer-dark nav > a { color: #fff; }
+.auth-shell { grid-template-rows: 1fr auto; row-gap: 1.5rem; padding-bottom: 0; }
+.landing-shell { grid-template-rows: 1fr auto; }
+.phone-shell { flex-direction: column; align-items: center; }
+.phone-card { flex: 1 0 auto; }
+.phone-shell .site-footer { max-width: 30rem; padding-inline: 1.25rem; }
+.pay-shell, .info-shell { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.pay-shell .pay-page, .info-shell .info-page { width: 100%; flex: 1 0 auto; }
+.pay-shell .site-footer, .info-shell .site-footer { max-width: 42rem; padding-inline: 1.25rem; }
+
+.info-dialog { width: min(44rem, calc(100vw - 2rem)); max-width: none; max-height: none; padding: 0; border: 0; border-radius: var(--radius-lg); background: var(--bg); color: var(--fg); font-size: 1rem; text-align: left; }
+.info-dialog::backdrop { background: rgb(10 44 41 / 0.6); }
+.info-box { display: flex; flex-direction: column; max-height: min(46rem, calc(100dvh - 3rem)); }
+.info-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem 1rem 1.5rem; border-bottom: 3px solid var(--amber); }
+.info-head h2 { margin: 0; font-size: 1.4rem; font-weight: 800; }
+.info-body { overflow-y: auto; overscroll-behavior: contain; padding: 0.5rem 1.5rem 1.5rem; }
+.info-body:focus-visible { outline-offset: -3px; }
+.info-page { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+.info-text { line-height: 1.6; }
+.info-text h1 { margin: 0 0 0.5rem; font-size: 2rem; }
+.info-text h3 { margin: 1.6rem 0 0.4rem; font-size: 1.1rem; }
+.info-text p { margin: 0.6rem 0; }
+.info-text :is(ul, ol) { margin: 0.6rem 0; padding-left: 1.3rem; }
+.info-text li { margin: 0.4rem 0; }
+.contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.25rem 1.5rem; margin: 0.75rem 0; padding: 0.6rem 1.1rem; background: var(--mint); border-radius: var(--radius); }
+
 /* ---- Slides and presenter view keep their own look ---- */
 .stage :where(h1, h2, h3) { color: inherit; letter-spacing: normal; text-wrap: wrap; }
 
@@ -159,6 +192,10 @@ main.landing p.landing-tagline { margin: 1.5rem 0 2.25rem; max-width: 16ch; colo
   .app-header-inner { padding-inline: 1rem; gap: 0.5rem 1rem; }
   .app-nav { order: 3; flex-basis: 100%; margin-inline: -0.7rem; }
   .app-user { margin-left: auto; }
+  .info-dialog { width: calc(100vw - 1rem); }
+  .info-box { max-height: calc(100dvh - 1.5rem); }
+  .info-head { padding-left: 1.1rem; }
+  .info-body { padding-inline: 1.1rem; }
   table.list { display: block; overflow-x: auto; position: relative; }
   table.list :is(th, td) { white-space: nowrap; }
   .editor-settings { grid-template-columns: minmax(0, 1fr); }

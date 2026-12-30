@@ -6,6 +6,7 @@ import { resettableByOrg } from "@/lib/auth/two-step-reset";
 import { changeRoleAction, removeMemberAction, resendInviteAction, resetTwoStepAction } from "../actions";
 import { InviteForm } from "./InviteForm";
 import { ConfirmButton } from "@/components/forms";
+import { SUPPORT_EMAIL } from "@/lib/site";
 
 export const metadata = { title: "Users · Polly" };
 
@@ -93,7 +94,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </tbody>
       </table>
       {needsSupport && (
-        <p className="small muted">Some people here also use Polly in another organization or run Polly itself. If they lose their phone, write to ouc-it@oucsda.org.</p>
+        <p className="small muted">Some people here also use Polly in another organization or run Polly itself. If they lose their phone, write to {SUPPORT_EMAIL}.</p>
       )}
       <h2>Invite someone</h2>
       <InviteForm />

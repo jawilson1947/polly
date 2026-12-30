@@ -6,6 +6,8 @@ import { billingEnabled, canPay, paymentStatus, tenantFromPayToken } from "@/lib
 import { cloverSettings } from "@/lib/clover";
 import { describeBilling } from "@/lib/billing-rules";
 import { payByLinkAction } from "./actions";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SUPPORT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Pay for Polly", robots: { index: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -18,27 +20,30 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const status = tenant && result ? await paymentStatus(tenant.id, Number(payment)) : null;
   const d = tenant ? describeBilling(tenant) : null;
   return (
-    <main className="pay-page">
-      <p className="brand"><PollyLogo size={26} /></p>
-      {!tenant || !d ? (
-        <>
-          <h1>Link not found</h1>
-          <p className="muted">This payment link doesn&apos;t work any more. Ask the person who sent it for a new one.</p>
-        </>
-      ) : (
-        <>
-          <h1>Pay for {tenant.name}</h1>
-          {result && <PaymentResult result={result} status={status} />}
-          <p><strong>{d.title}.</strong> {d.detail}</p>
-          {!canPay(tenant) ? (
-            <p className="muted">There&apos;s nothing to pay here. Questions? Write to ouc-it@oucsda.org.</p>
-          ) : cloverSettings() ? (
-            <PlanForms action={payByLinkAction.bind(null, token)} askEmail />
-          ) : (
-            <p className="empty">Online payment isn&apos;t available yet. Contact ouc-it@oucsda.org.</p>
-          )}
-        </>
-      )}
-    </main>
+    <div className="pay-shell">
+      <main className="pay-page">
+        <p className="brand"><PollyLogo size={26} /></p>
+        {!tenant || !d ? (
+          <>
+            <h1>Link not found</h1>
+            <p className="muted">This payment link doesn&apos;t work any more. Ask the person who sent it for a new one.</p>
+          </>
+        ) : (
+          <>
+            <h1>Pay for {tenant.name}</h1>
+            {result && <PaymentResult result={result} status={status} />}
+            <p><strong>{d.title}.</strong> {d.detail}</p>
+            {!canPay(tenant) ? (
+              <p className="muted">There&apos;s nothing to pay here. Questions? Write to {SUPPORT_EMAIL}.</p>
+            ) : cloverSettings() ? (
+              <PlanForms action={payByLinkAction.bind(null, token)} askEmail />
+            ) : (
+              <p className="empty">Online payment isn&apos;t available yet. Contact {SUPPORT_EMAIL}.</p>
+            )}
+          </>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

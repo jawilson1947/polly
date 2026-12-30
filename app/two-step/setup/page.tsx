@@ -6,6 +6,7 @@ import { beginTotpSetup, pendingSetupSecret } from "@/lib/auth/mfa";
 import { otpauthUri } from "@/lib/auth/totp";
 import { logoutAction } from "@/app/(auth)/actions";
 import { SetupForm } from "./SetupForm";
+import { SUPPORT_EMAIL } from "@/lib/site";
 
 export const metadata = { title: "Set up two-step sign-in · Polly" };
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export default async function TwoStepSetupPage() {
       <>
         <h1>Two-step sign-in is on</h1>
         <p className="muted">Each sign-in asks for a code from your authenticator app. If you don&apos;t have your phone, use one of your recovery codes instead.</p>
-        <p className="small muted">Lost both? {user.isPlatformAdmin ? "Another platform admin" : "Your organization's Polly admin, or ouc-it@oucsda.org,"} can reset it for you.</p>
+        <p className="small muted">Lost both? {user.isPlatformAdmin ? "Another platform admin" : `Your organization's Polly admin, or ${SUPPORT_EMAIL},`} can reset it for you.</p>
         <p><Link className="btn" href={user.isPlatformAdmin ? "/platform" : "/admin"}>Continue</Link></p>
       </>
     );
