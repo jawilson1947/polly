@@ -150,6 +150,18 @@ main.landing p.landing-tagline { margin: 1.5rem 0 2.25rem; max-width: 16ch; colo
 .countdown { color: var(--ink); background: var(--bg); border: 2px solid var(--teal); }
 .countdown-low { color: var(--danger); border-color: var(--danger); }
 
+/* ---- Share: a poll's permanent QR code, link and flyer ---- */
+.share-box { margin-bottom: 1rem; }
+.console-grid + .share-box, .share-box:last-child { margin-top: 1.25rem; }
+.share-box summary { cursor: pointer; }
+.share-grid { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.5rem; margin-top: 1rem; align-items: start; }
+.share-link { margin: 0 0 0.75rem; font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+.share-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.share-grid ul { margin: 0.75rem 0 0; padding-left: 1.2rem; }
+.share-grid [role="status"]:not(.sr-only) { margin: 0.75rem 0 0; font-weight: 600; }
+.share-ok { color: var(--teal-dark); }
+.share-bad { color: var(--danger, #b42318); }
+
 /* ---- Footer, and the About, Privacy and Support pop-ups and pages ---- */
 .site-footer { width: 100%; max-width: 64rem; margin: 0 auto; padding: 1.25rem 1.5rem 1.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
 .site-footer nav { display: flex; gap: 1.5rem; }
@@ -193,6 +205,8 @@ main.landing p.landing-tagline { margin: 1.5rem 0 2.25rem; max-width: 16ch; colo
   .app-header-inner { padding-inline: 1rem; gap: 0.5rem 1rem; }
   .app-nav { order: 3; flex-basis: 100%; margin-inline: -0.7rem; }
   .app-user { margin-left: auto; }
+  .share-grid { grid-template-columns: 1fr; }
+  .share-qr { max-width: 11rem; }
   .info-dialog { width: calc(100vw - 1rem); }
   .info-box { max-height: calc(100dvh - 1.5rem); }
   .info-head { padding-left: 1.1rem; }

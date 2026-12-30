@@ -9,6 +9,7 @@ import { buildPublicState, computeResults, getSession, listSessionQuestions } fr
 import { joinedCount } from "@/lib/participants";
 import { mayDeleteSession } from "@/lib/session-delete";
 import { appBaseUrl } from "@/lib/urls";
+import { ShareSection } from "@/components/share/ShareSection";
 import { HostConsole } from "./HostConsole";
 
 export const metadata = { title: "Live session · Polly" };
@@ -44,6 +45,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         canDelete={mayDeleteSession(ctx.role, ctx.user.id, session.startedBy)}
         startedAt={session.startedAt?.getTime() ?? null}
       />
+      {poll && session.status !== "ended" && <ShareSection pollId={poll.id} pollName={poll.name} tenantId={ctx.tenant.id} organization={ctx.tenant.name} />}
     </>
   );
 }

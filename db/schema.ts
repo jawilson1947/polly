@@ -268,11 +268,13 @@ export const polls = mysqlTable(
     /** Default countdown for timed questions; it restarts each time a question is shown. */
     responseTimerSeconds: smallint("response_timer_seconds", { unsigned: true }).notNull().default(30),
     registrationMode: mysqlEnum("registration_mode", registrationModes).notNull().default("anonymous"),
+    /** For the poll's permanent link, /p/{code}. Made the first time someone opens the poll's Share box. */
+    inviteCode: varchar("invite_code", { length: 12 }),
     createdBy: ref("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("polls_tenant_idx").on(t.tenantId)],
+  (t) => [index("polls_tenant_idx").on(t.tenantId), uniqueIndex("polls_invite_code_uq").on(t.inviteCode)],
 );
 
 export type QuestionSettings = {

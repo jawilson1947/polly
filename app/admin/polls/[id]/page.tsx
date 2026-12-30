@@ -6,6 +6,7 @@ import { deleteSessionAction, startSessionAction } from "../../sessions/actions"
 import { deleteSessionWarning, isDeletable, mayDeleteSession } from "@/lib/session-delete";
 import { PollEditor } from "../PollEditor";
 import { ConfirmButton } from "@/components/forms";
+import { ShareSection } from "@/components/share/ShareSection";
 import { deletePollAction, duplicatePollAction } from "../../actions";
 
 export const metadata = { title: "Edit poll · Polly" };
@@ -98,6 +99,7 @@ export default async function EditPollPage({
           )}
         </details>
       )}
+      {poll.questions.length > 0 && <ShareSection pollId={poll.id} pollName={poll.name} tenantId={ctx.tenant.id} organization={ctx.tenant.name} />}
       <PollEditor pollId={poll.id} initial={initial} />
     </>
   );

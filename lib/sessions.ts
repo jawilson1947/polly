@@ -78,7 +78,7 @@ export async function startSession(tenantId: number, userId: number, pollId: num
 }
 
 /** How long an unfinished session is reused when a slideshow starts again. */
-const REUSE_HOURS = 12;
+export const REUSE_HOURS = 12;
 
 /**
  * For the PowerPoint add-in: returns the poll's session that's still running (started in
