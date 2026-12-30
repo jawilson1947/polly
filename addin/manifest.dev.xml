@@ -9,7 +9,7 @@
            xsi:type="ContentApp">
   <Id>7b61c603-f2e1-4ca5-865f-d61a5c3b66c6</Id>
   <Version>1.0.0.0</Version>
-  <ProviderName>OUC IT</ProviderName>
+  <ProviderName>Digital Support Systems of Alabama, LLC</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Polly Live Poll (dev)" />
   <Description DefaultValue="Live audience polls on your slides: a join screen with QR code, and questions that open automatically with a countdown and live results." />

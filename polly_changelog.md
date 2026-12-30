@@ -5,6 +5,11 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 
 ## 2026-12-29
 
+### Moved to poll-y.com
+- Polly's main address is `https://poll-y.com` (was `polly.oucsda.org`). Pages at the old address forward to the new one. Add-ins installed before the move and Clover's notices still work there.
+- The add-in (version 1.1.0.0) loads from `poll-y.com` and names Digital Support Systems of Alabama, LLC as its provider. Its ID is the same, so slides that already have a poll keep their settings.
+- Emails come from `support@poll-y.com` once `EMAIL_FROM` is changed in Vercel.
+
 ### Footer with About, Privacy and Support
 - Every page except slides and the presenter view has a footer. Its links open pop-ups; the same text is at `/about`, `/privacy` and `/support` for direct links.
 - The text is in `components/site/info.tsx`. The company name, support email, phone, hours and the privacy page's date are in `lib/site.ts`.

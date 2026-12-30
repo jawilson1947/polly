@@ -8,16 +8,16 @@
            xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
            xsi:type="ContentApp">
   <Id>fddf0ad5-2b53-4a69-b69a-553c1016c06e</Id>
-  <Version>1.0.0.0</Version>
-  <ProviderName>OUC IT</ProviderName>
+  <Version>1.1.0.0</Version>
+  <ProviderName>Digital Support Systems of Alabama, LLC</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Polly Live Poll" />
   <Description DefaultValue="Live audience polls on your slides: a join screen with QR code, and questions that open automatically with a countdown and live results." />
-  <IconUrl DefaultValue="https://polly.oucsda.org/addin/icon-32.png" />
-  <HighResolutionIconUrl DefaultValue="https://polly.oucsda.org/addin/icon-64.png" />
-  <SupportUrl DefaultValue="https://polly.oucsda.org/" />
+  <IconUrl DefaultValue="https://poll-y.com/addin/icon-32.png" />
+  <HighResolutionIconUrl DefaultValue="https://poll-y.com/addin/icon-64.png" />
+  <SupportUrl DefaultValue="https://poll-y.com/" />
   <AppDomains>
-    <AppDomain>https://polly.oucsda.org</AppDomain>
+    <AppDomain>https://poll-y.com</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Presentation" />
@@ -28,7 +28,7 @@
     </Sets>
   </Requirements>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://polly.oucsda.org/addin/content" />
+    <SourceLocation DefaultValue="https://poll-y.com/addin/content" />
     <RequestedWidth>800</RequestedWidth>
     <RequestedHeight>450</RequestedHeight>
   </DefaultSettings>

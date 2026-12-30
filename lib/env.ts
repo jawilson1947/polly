@@ -13,9 +13,9 @@ const schema = z.object({
   MYSQL_SSL: z.enum(["required", "required-no-verify", "off"]).default("required"),
   MYSQL_SSL_CA: z.string().optional(),
   ABLY_API_KEY: z.string().optional(),
-  APP_URL: z.string().url().default("https://polly.oucsda.org"),
+  APP_URL: z.string().url().default("https://poll-y.com"),
   SENDGRID_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().default("Polly <noreply@oucsda.org>"),
+  EMAIL_FROM: z.string().default("Polly <support@poll-y.com>"),
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters").optional(),
   /** Optional "Sign in with Google". Both must be set for the button to appear. */
   GOOGLE_CLIENT_ID: z.string().optional(),

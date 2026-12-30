@@ -85,7 +85,7 @@ export function itMessage(orgName: string, manifestUrl: string): string {
     ``,
     ...m365Steps.map((s, i) => `${i + 1}. ${s}`),
     ``,
-    `It's a content add-in for PowerPoint (Windows, Mac and the web). It loads from polly.oucsda.org and needs no other installation.`,
+    `It's a content add-in for PowerPoint (Windows, Mac and the web). It loads from poll-y.com and needs no other installation.`,
     ``,
     `Thank you!`,
   ].join("\n");

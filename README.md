@@ -2,7 +2,7 @@
 
 Live audience polling for Microsoft PowerPoint. Participants scan a QR code, answer on their phones, and results update on the presentation screen.
 
-- **App:** Next.js (TypeScript) on Vercel at https://polly.oucsda.org
+- **App:** Next.js (TypeScript) on Vercel at https://poll-y.com
 - **Database:** MySQL (Bluehost dedicated server), accessed through Drizzle ORM
 - **Real-time:** Ably
 
@@ -25,7 +25,7 @@ npm install
 MYSQL_PORT=3306
 MYSQL_SSL=required
 ABLY_API_KEY=
-APP_URL=https://polly.oucsda.org
+APP_URL=https://poll-y.com
 ```
 
 `MYSQL_SSL` options:
@@ -124,10 +124,10 @@ Polly's PowerPoint add-in is a box you insert on a slide (works in PowerPoint fo
    - **Mac:** copy the manifest to `~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef/` (create the `wef` folder if needed), restart PowerPoint → Insert → My Add-ins.
 
 **Deploying to organizations (Microsoft 365 admin)**
-1. Make sure Polly is live at `https://polly.oucsda.org` (the add-in loads from there).
+1. Make sure Polly is live at `https://poll-y.com` (the add-in loads from there).
 2. Check the manifest: `npm run addin:validate` (uses Microsoft's online validator).
 3. The organization's Microsoft 365 admin goes to **admin.microsoft.com → Settings → Integrated apps → Upload custom apps**, chooses **Office Add-in**, uploads `addin/manifest.xml`, and picks which users get it. It can take up to 24 hours to appear in PowerPoint (Insert → Add-ins → **Admin Managed**).
-4. Admins and facilitators can download the manifest and get these steps, plus a message to forward to their IT department, from **PowerPoint add-in** in the menu (`/admin/addin`). The manifest is served at `https://polly.oucsda.org/addin/manifest.xml`, and admin invitation emails link to both.
+4. Admins and facilitators can download the manifest and get these steps, plus a message to forward to their IT department, from **PowerPoint add-in** in the menu (`/admin/addin`). The manifest is served at `https://poll-y.com/addin/manifest.xml`, and admin invitation emails link to both.
 
 **Installing without a Microsoft 365 admin (self-install)**
 
@@ -198,6 +198,7 @@ Also:
 ## Deploying to Vercel
 
 1. Import `jawilson1947/polly` in Vercel (framework: Next.js).
-2. Add the variables from `.env.local` under **Settings → Environment Variables**, including `SENDGRID_API_KEY`, `EMAIL_FROM`, `ABLY_API_KEY`, `APP_SECRET`, and (for Sign in with Google) `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. In Google Cloud Console, the OAuth client's Authorized redirect URIs must include `https://polly.oucsda.org/api/auth/google/callback`.
-3. Add the domain `polly.oucsda.org` under **Settings → Domains**.
-4. In Cloudflare DNS, add `CNAME polly → cname.vercel-dns.com` with the proxy **off** (grey cloud).
+2. Add the variables from `.env.local` under **Settings → Environment Variables**, including `SENDGRID_API_KEY`, `EMAIL_FROM`, `ABLY_API_KEY`, `APP_SECRET`, and (for Sign in with Google) `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. In Google Cloud Console, the OAuth client's Authorized redirect URIs must include `https://poll-y.com/api/auth/google/callback`.
+3. Add the domain `poll-y.com` under **Settings → Domains**.
+4. The DNS for `poll-y.com` is at GoDaddy. Use the records Vercel shows for the domain, and have `www.poll-y.com` redirect to `poll-y.com`.
+5. Keep the old address, `polly.oucsda.org`, on the project as well. Its pages forward to `poll-y.com` (see `next.config.ts`), and add-ins installed before the move still load from it.
