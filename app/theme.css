@@ -181,6 +181,7 @@ main.landing p.landing-tagline { margin: 1.5rem 0 2.25rem; max-width: 16ch; colo
 .info-text p { margin: 0.6rem 0; }
 .info-text :is(ul, ol) { margin: 0.6rem 0; padding-left: 1.3rem; }
 .info-text li { margin: 0.4rem 0; }
+.info-text .btn { color: #fff; text-decoration: none; }
 .contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.25rem 1.5rem; margin: 0.75rem 0; padding: 0.6rem 1.1rem; background: var(--mint); border-radius: var(--radius); }
 
 /* ---- Slides and presenter view keep their own look ---- */

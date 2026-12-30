@@ -183,6 +183,8 @@ table.stage-results .num { text-align: right; width: 18cqw; font-variant-numeric
 .stage-qr svg { width: 100%; height: 100%; display: block; }
 .stage-join-text { display: flex; flex-direction: column; gap: 2cqh; min-width: 0; }
 .stage-instructions { margin: 0; font-size: max(12px, min(4cqh, 2.6cqw)); }
+/* poll-y.com has a hyphen; without this the address can split across two lines. */
+.stage-instructions strong { white-space: nowrap; }
 .stage-code { margin: 0; font-size: max(24px, min(16cqh, 7.5cqw)); font-weight: 850; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; line-height: 1; font-family: var(--stage-heading-font, inherit); color: var(--stage-accent, inherit); }
 .stage-count { margin: 0; font-size: max(13px, 4.5cqh); color: var(--stage-muted, #5b6170); }
 .stage-count strong { color: var(--stage-fg, #111318); font-size: 1.4em; }

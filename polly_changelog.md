@@ -3,6 +3,13 @@
 A log of each phase and change to Polly, newest first. Dates are US Central time.
 The full plan and decisions are in the claude.ai project "Polly - Interactive polling API for Power Point" (`Polly_Development_Plan.md`).
 
+## 2026-12-30
+
+### User Guide
+- **Polly User Guide** for facilitators and organization admins, with screenshots. The Support pop-up and page have a button to download the PDF (`public/guides/Polly-User-Guide.pdf`). The Word version is `docs/Polly User Guide.docx`.
+- It replaces the public parts of Polly Setup and Add-in Guide.docx. The rest is in a private Owner Guide, which isn't in this repository.
+- Fix: on the join screen, `poll-y.com/j` no longer splits across two lines at the hyphen.
+
 ## 2026-12-29
 
 ### Moved to poll-y.com

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { COMPANY, PRIVACY_UPDATED, SUPPORT_EMAIL, SUPPORT_HOURS, SUPPORT_PHONE, SUPPORT_PHONE_LINK } from "@/lib/site";
+import { COMPANY, PRIVACY_UPDATED, SUPPORT_EMAIL, SUPPORT_HOURS, SUPPORT_PHONE, SUPPORT_PHONE_LINK, USER_GUIDE_PATH } from "@/lib/site";
 
 /** The text of the About, Privacy and Support pages. The footer's pop-ups show the same text. */
 export type InfoId = "about" | "privacy" | "support";
@@ -37,6 +37,10 @@ function Support() {
         <p><strong>Phone</strong><br />{phone}</p>
         <p><strong>Hours</strong><br />{SUPPORT_HOURS}</p>
       </div>
+      <h3>User Guide</h3>
+      <p>Step-by-step instructions with pictures, for facilitators and organization admins.</p>
+      <p><a className="btn" href={USER_GUIDE_PATH} download>Download the User Guide</a> <span className="small muted">PDF, 14 pages, 1.6 MB</span></p>
+      <h3>Contact us</h3>
       <p>When you write, tell us your organization&apos;s name, what you were doing and what you saw. A screenshot helps. Please don&apos;t send passwords or card numbers.</p>
       <h3>I&apos;m trying to join a poll</h3>
       <ul>
