@@ -45,7 +45,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         canDelete={mayDeleteSession(ctx.role, ctx.user.id, session.startedBy)}
         startedAt={session.startedAt?.getTime() ?? null}
       />
-      {poll && session.status !== "ended" && <ShareSection pollId={poll.id} pollName={poll.name} tenantId={ctx.tenant.id} organization={ctx.tenant.name} />}
+      {poll && session.status !== "ended" && <ShareSection folded pollId={poll.id} pollName={poll.name} tenantId={ctx.tenant.id} organization={ctx.tenant.name} />}
     </>
   );
 }

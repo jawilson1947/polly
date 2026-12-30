@@ -151,7 +151,9 @@ main.landing p.landing-tagline { margin: 1.5rem 0 2.25rem; max-width: 16ch; colo
 .countdown-low { color: var(--danger); border-color: var(--danger); }
 
 /* ---- Share: a poll's permanent QR code, link and flyer ---- */
-.share-box { margin-bottom: 1rem; }
+.share-box h2 { margin-top: 0; }
+.share-box { margin-bottom: 1rem; scroll-margin-top: 1rem; }
+.btn-small { display: inline-block; padding: 0.3rem 0.8rem; font-size: 0.9rem; }
 .console-grid + .share-box, .share-box:last-child { margin-top: 1.25rem; }
 .share-box summary { cursor: pointer; }
 .share-grid { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.5rem; margin-top: 1rem; align-items: start; }
@@ -213,6 +215,7 @@ main.landing p.landing-tagline { margin: 1.5rem 0 2.25rem; max-width: 16ch; colo
   .info-body { padding-inline: 1.1rem; }
   table.list { display: block; overflow-x: auto; position: relative; }
   table.list :is(th, td) { white-space: nowrap; }
+  table.polls-list td:first-child { white-space: normal; min-width: 9rem; }
   .editor-settings { grid-template-columns: minmax(0, 1fr); }
   .page input, .page select { max-width: 100%; min-width: 0; }
   .question-head { flex-wrap: wrap; }

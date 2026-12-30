@@ -38,12 +38,13 @@ export default async function PollsPage({ searchParams }: { searchParams: Promis
       {polls.length === 0 ? (
         <p className="empty">No polls yet. Create your first poll to get started.</p>
       ) : (
-        <table className="list">
-          <thead><tr><th>Name</th><th>Questions</th><th>Timer</th><th>Created by</th><th>Last changed</th></tr></thead>
+        <table className="list polls-list">
+          <thead><tr><th>Name</th><th>Share</th><th>Questions</th><th>Timer</th><th>Created by</th><th>Last changed</th></tr></thead>
           <tbody>
             {polls.map((p) => (
               <tr key={p.id}>
                 <td><Link href={`/admin/polls/${p.id}`}>{p.name}</Link></td>
+                <td><Link href={`/admin/polls/${p.id}#share`} className="btn-secondary btn-small">Share<span className="sr-only"> {p.name}</span></Link></td>
                 <td>{p.questionCount}</td>
                 <td>{p.responseTimerSeconds} s</td>
                 <td className="muted">{p.createdByName ?? p.createdByEmail ?? "—"}</td>

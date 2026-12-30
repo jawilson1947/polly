@@ -56,6 +56,14 @@ export default async function EditPollPage({
       {notice === "session_not_allowed" && <p className="alert alert-error">Only an organization admin or the person who started a session can delete it.</p>}
       {notice === "session_not_found" && <p className="alert alert-error">That session no longer exists. It may already have been deleted.</p>}
       {notice === "no_questions" && <p className="alert alert-error">Add at least one question and save before starting a session.</p>}
+      {poll.questions.length > 0 ? (
+        <ShareSection pollId={poll.id} pollName={poll.name} tenantId={ctx.tenant.id} organization={ctx.tenant.name} />
+      ) : (
+        <section id="share" className="card share-box">
+          <h2 className="h2-tight">Share this poll</h2>
+          <p className="muted">Add at least one question and save. Then you can get a QR code, a link and a flyer here.</p>
+        </section>
+      )}
       {pastSessions.length > 0 && (
         <details className="card sessions-box" open={showAll || notice === "has_sessions" || !!notice?.startsWith("session_") || pastSessions.some((s) => s.status !== "ended")}>
           <summary><strong>Sessions</strong> <span className="muted small">({sessionCount})</span></summary>
@@ -99,7 +107,6 @@ export default async function EditPollPage({
           )}
         </details>
       )}
-      {poll.questions.length > 0 && <ShareSection pollId={poll.id} pollName={poll.name} tenantId={ctx.tenant.id} organization={ctx.tenant.name} />}
       <PollEditor pollId={poll.id} initial={initial} />
     </>
   );

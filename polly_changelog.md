@@ -8,7 +8,7 @@ The full plan and decisions are in the claude.ai project "Polly - Interactive po
 ### Share a poll by email or flyer
 - **Database change:** run `npm run db:migrate` before pushing (`0007_poll_invite_code`).
 - Every poll has a permanent QR code and link, `poll-y.com/p/{code}`, that lasts until the poll is deleted. It leads to the session that's running. People who open it early wait and join when it starts.
-- **Share** on the poll page and in the console: copy the link, copy or download the QR code, or download a one-page PDF flyer with the organization's name.
+- **Share** beside each poll on the Polls page, near the top of the poll's own page, and in the console: copy the link, copy or download the QR code, or download a one-page PDF flyer with the organization's name.
 - The codes on slides are unchanged. The User Guide covers sharing.
 
 ### User Guide
