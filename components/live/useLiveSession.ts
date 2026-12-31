@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCountdown, usePolling, useRealtime } from "@/lib/use-realtime";
-import { channels, EVENTS, type LiveResults, type PublicState } from "@/lib/live-types";
+import { channels, EVENTS, isCurrentState, type LiveResults, type PublicState } from "@/lib/live-types";
 import type { ConsoleUpdate, ControlCommand } from "@/lib/session-control";
 
 export type SessionQuestion = { id: number; number: number; prompt: string; answerType: string; timerSeconds: number | null };
@@ -11,7 +11,10 @@ export type SessionQuestion = { id: number; number: number; prompt: string; answ
  * Live data for one session, for the presenter and the PowerPoint add-in.
  * `headers` carries the add-in's Bearer token; the browser presenter uses its cookie.
  */
-export function useLiveSession(sessionId: number | null, headers?: Record<string, string>) {
+export function useLiveSession(sessionId: number | null, headers?: Record<string, string>, opts: { active?: boolean; countPeople?: boolean } = {}) {
+  /** A slide that isn't on screen stays quiet: a 23-question deck shouldn't hold 23 live connections. */
+  const active = opts.active ?? true;
+  const countPeople = opts.countPeople ?? true;
   const [state, setState] = useState<PublicState | null>(null);
   const [results, setResults] = useState<LiveResults | null>(null);
   const [joined, setJoined] = useState(0);
@@ -22,19 +25,22 @@ export function useLiveSession(sessionId: number | null, headers?: Record<string
   const headersRef = useRef(headers);
   headersRef.current = headers;
   const currentQ = useRef<number | null>(null);
+  const shown = useRef<PublicState | null>(null);
 
   const applyState = useCallback((s: PublicState) => {
+    if (!isCurrentState(shown.current, s)) return false;
+    shown.current = s;
     setOffset(s.serverNow - Date.now());
     setState(s);
     if ((s.question?.id ?? null) !== currentQ.current) {
       currentQ.current = s.question?.id ?? null;
       setResults(null);
     }
+    return true;
   }, []);
   const applyUpdate = useCallback(
     (u: Partial<ConsoleUpdate> & { state: PublicState }) => {
-      applyState(u.state);
-      if (u.results !== undefined) setResults(u.results);
+      if (applyState(u.state) && u.results !== undefined) setResults(u.results);
       if (u.joined !== undefined) setJoined(u.joined);
     },
     [applyState],
@@ -62,11 +68,11 @@ export function useLiveSession(sessionId: number | null, headers?: Record<string
   );
 
   useEffect(() => {
-    void refresh(true);
-  }, [refresh]);
+    if (active) void refresh(true);
+  }, [refresh, active]);
 
   const live = useRealtime({
-    authUrl: sessionId ? `/api/realtime/token?host=1&session=${sessionId}` : null,
+    authUrl: sessionId && active ? `/api/realtime/token?host=1&session=${sessionId}` : null,
     authHeaders: headers,
     subscriptions: sessionId
       ? [
@@ -81,23 +87,29 @@ export function useLiveSession(sessionId: number | null, headers?: Record<string
           },
         ]
       : [],
-    presenceChannel: sessionId ? channels.state(sessionId) : undefined,
+    presenceChannel: sessionId && countPeople ? channels.state(sessionId) : undefined,
     watchPresence: true,
   });
-  usePolling(() => void refresh(), live.connected ? 10000 : 2000, !!sessionId && state?.status !== "ended" && error !== "deleted");
+  // Asks for the question list again if the first request for it failed.
+  usePolling(() => void refresh(questions.length === 0), live.connected ? 5000 : 2000, active && !!sessionId && state?.status !== "ended" && error !== "deleted");
 
   const control = useCallback(
     async (cmd: ControlCommand) => {
       if (!sessionId) return null;
-      const res = await fetch(`/api/sessions/${sessionId}/control`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(headersRef.current ?? {}) },
-        body: JSON.stringify(cmd),
-      });
-      if (!res.ok) return null;
-      const u = (await res.json()) as ConsoleUpdate;
-      applyUpdate(u);
-      return u;
+      try {
+        const res = await fetch(`/api/sessions/${sessionId}/control`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(headersRef.current ?? {}) },
+          body: JSON.stringify(cmd),
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) return null;
+        const u = (await res.json()) as ConsoleUpdate;
+        applyUpdate(u);
+        return u;
+      } catch {
+        return null; // no connection: callers that need it try again
+      }
     },
     [sessionId, applyUpdate],
   );
@@ -109,11 +121,11 @@ export function useLiveSession(sessionId: number | null, headers?: Record<string
   // When a countdown reaches zero, lock the question (the server also refuses late answers on its own).
   const autoClosed = useRef<number | null>(null);
   useEffect(() => {
-    if (q && q.timed && !q.closed && secondsLeft === 0 && autoClosed.current !== q.id) {
+    if (active && q && q.timed && !q.closed && secondsLeft === 0 && autoClosed.current !== q.id) {
       autoClosed.current = q.id;
-      void control({ op: "close", onlyIfExpired: true });
+      void control({ op: "close", onlyIfExpired: true, onlyQuestionId: q.id });
     }
-  }, [q, secondsLeft, control]);
+  }, [active, q, secondsLeft, control]);
 
   return {
     state,

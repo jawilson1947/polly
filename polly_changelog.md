@@ -3,6 +3,16 @@
 A log of each phase and change to Polly, newest first. Dates are US Central time.
 The full plan and decisions are in the claude.ai project "Polly - Interactive polling API for Power Point" (`Polly_Development_Plan.md`).
 
+## 2026-12-31
+
+### Questions reliably follow the slides
+- **Database change:** run `npm run db:migrate` before pushing (`0008_session_state_version`).
+- Fixed: the last slide's "close" could overwrite the next slide's "open". Commands now run one at a time against the latest state, and a delayed one can't replace a newer slide's question.
+- Fixed: a slide asked for its question to open only once. It now repeats until Polly confirms, without restarting the timer. It also recovers if the slideshow starts with a poor connection.
+- Fixed: a phone that missed one live update stayed on the old question. Phones now check every 4 seconds (`/api/j/{code}/version`) and catch up, and phones and screens ignore updates that arrive out of order.
+- Only the slide on screen holds a live connection. Before, a deck with 23 questions could use 23 of the Ably plan's connections.
+- User Guide: copied slides have to be saved again.
+
 ## 2026-12-30
 
 ### Share a poll by email or flyer

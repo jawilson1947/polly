@@ -122,8 +122,9 @@ export async function getOrStartSession(tenantId: number, userId: number, pollId
 export async function setSessionTheme(tenantId: number, sessionId: number, theme: StageTheme, primary: boolean): Promise<void> {
   const s = await getSession(tenantId, sessionId);
   if (!s || (!primary && s.theme) || sameTheme(s.theme ?? null, theme)) return;
-  await getDb().update(sessions).set({ theme }).where(eq(sessions.id, s.id));
-  await publishState({ ...s, theme });
+  const saved = await changeSession(s.id, (latest) => (!primary && latest.theme ? null : { theme }));
+  const fresh = saved ? await reloadSession(s.id) : null;
+  if (fresh) await publishState(fresh);
 }
 
 export async function getSession(tenantId: number, sessionId: number): Promise<SessionRow | null> {
@@ -174,6 +175,7 @@ export async function buildPublicState(s: SessionRow): Promise<PublicState> {
   }
   return {
     sessionId: s.id,
+    version: s.stateVersion,
     code: s.joinCode,
     pollName: poll?.name ?? "Poll",
     status: s.status,
@@ -188,64 +190,106 @@ export async function buildPublicState(s: SessionRow): Promise<PublicState> {
 // Facilitator controls (callers must already have checked the tenant)
 // ---------------------------------------------------------------------------
 
-export async function openQuestion(s: SessionRow, sessionQuestionId: number): Promise<boolean> {
-  if (s.status === "ended") return false;
-  const db = getDb();
-  const [q] = await db
+type SessionChange = Partial<typeof sessions.$inferInsert>;
+
+/**
+ * Runs a change with the session's row locked and freshly read. Slides send their commands
+ * separately, so the last slide's "close" and the next slide's "open" can arrive together;
+ * each one has to see what the other did. Returns the row as it was before, or null if nothing changed.
+ * Only this one row is locked: locking more could deadlock with answers being saved.
+ */
+async function changeSession(sessionId: number, change: (s: SessionRow, now: Date) => SessionChange | null): Promise<{ before: SessionRow; now: Date } | null> {
+  return getDb().transaction(async (tx) => {
+    const [before] = await tx.select().from(sessions).where(eq(sessions.id, sessionId)).for("update").limit(1);
+    if (!before) return null;
+    const now = new Date();
+    const set = change(before, now);
+    if (!set) return null;
+    await tx.update(sessions).set({ ...set, stateVersion: sql`${sessions.stateVersion} + 1` }).where(eq(sessions.id, sessionId));
+    return { before, now };
+  });
+}
+
+/** Notes when a question was last closed. For the record only; the session's row decides what's open. */
+async function markClosed(before: SessionRow, now: Date): Promise<void> {
+  if (!before.currentSessionQuestionId || before.questionClosedAt) return;
+  await getDb().update(sessionQuestions).set({ closedAt: now }).where(eq(sessionQuestions.id, before.currentSessionQuestionId));
+}
+
+/** How long a slide's "open" may be late and still be recognized as late. */
+const LATE_OPEN_MS = 15_000;
+
+/**
+ * Opens a question by its id or its number in the poll, closing whatever was open.
+ * `slideShownAt` is sent by slides. A question that's already open is then left alone, so a slide can
+ * safely ask again after a dropped connection without restarting the timer. And a request held up by a
+ * slow connection can't replace the question of a slide that was shown after it.
+ */
+export async function openQuestion(sessionId: number, which: { id: number } | { position: number }, slideShownAt?: number): Promise<boolean> {
+  const [q] = await getDb()
     .select()
     .from(sessionQuestions)
-    .where(and(eq(sessionQuestions.id, sessionQuestionId), eq(sessionQuestions.sessionId, s.id)))
+    .where(and(eq(sessionQuestions.sessionId, sessionId), "id" in which ? eq(sessionQuestions.id, which.id) : eq(sessionQuestions.position, which.position)))
     .limit(1);
   if (!q) return false;
-  const now = new Date();
-  const closesAt = q.timerEnabled && q.timerSeconds ? new Date(now.getTime() + q.timerSeconds * 1000) : null;
-  // Close whatever was open before.
-  if (s.currentSessionQuestionId && !s.questionClosedAt && s.currentSessionQuestionId !== q.id) {
-    await db.update(sessionQuestions).set({ closedAt: now }).where(eq(sessionQuestions.id, s.currentSessionQuestionId));
-  }
-  await db
-    .update(sessions)
-    .set({ status: "live", currentSessionQuestionId: q.id, questionOpenedAt: now, questionClosesAt: closesAt, questionClosedAt: null })
-    .where(eq(sessions.id, s.id));
-  await db.update(sessionQuestions).set({ openedAt: q.openedAt ?? now, closedAt: null }).where(eq(sessionQuestions.id, q.id));
+  const done = await changeSession(sessionId, (s, now) => {
+    if (s.status === "ended") return null;
+    if (slideShownAt) {
+      if (s.currentSessionQuestionId === q.id) {
+        if (s.slideShownAt === slideShownAt) return null; // the same request again
+        if (isAcceptingAnswers(s, now)) return { slideShownAt };
+      }
+      const justOpened = !!s.questionOpenedAt && now.getTime() - s.questionOpenedAt.getTime() < LATE_OPEN_MS;
+      if (justOpened && s.slideShownAt && s.slideShownAt > slideShownAt) return null;
+    }
+    return {
+      status: "live",
+      currentSessionQuestionId: q.id,
+      questionOpenedAt: now,
+      questionClosesAt: q.timerEnabled && q.timerSeconds ? new Date(now.getTime() + q.timerSeconds * 1000) : null,
+      questionClosedAt: null,
+      slideShownAt: slideShownAt ?? null,
+    };
+  });
+  if (!done) return false;
+  if (done.before.currentSessionQuestionId !== q.id) await markClosed(done.before, done.now);
+  await getDb().update(sessionQuestions).set({ openedAt: q.openedAt ?? done.now, closedAt: null }).where(eq(sessionQuestions.id, q.id));
   return true;
 }
 
 /** Adds time to the running question. Works only on a timed question that hasn't been closed. */
-export async function addTime(s: SessionRow, seconds: number): Promise<boolean> {
-  if (s.status !== "live" || !s.currentSessionQuestionId || s.questionClosedAt || !s.questionClosesAt) return false;
-  const base = Math.max(s.questionClosesAt.getTime(), Date.now());
-  await getDb()
-    .update(sessions)
-    .set({ questionClosesAt: new Date(base + seconds * 1000) })
-    .where(and(eq(sessions.id, s.id), eq(sessions.currentSessionQuestionId, s.currentSessionQuestionId)));
-  return true;
+export async function addTime(sessionId: number, seconds: number): Promise<boolean> {
+  const done = await changeSession(sessionId, (s, now) => {
+    if (s.status !== "live" || !s.currentSessionQuestionId || s.questionClosedAt || !s.questionClosesAt) return null;
+    return { questionClosesAt: new Date(Math.max(s.questionClosesAt.getTime(), now.getTime()) + seconds * 1000) };
+  });
+  return !!done;
 }
 
 /**
- * Closes the current question. With `onlyIfExpired`, it closes only when the timer has
- * run out (used by the console when its countdown reaches zero).
+ * Closes the current question. With `onlyIfExpired`, it closes only when the timer has run out
+ * (sent by screens when their countdown reaches zero). With `onlyQuestionId`, it closes only
+ * that question, and does nothing if another one has opened since. `slideShownAt` is sent by a slide
+ * that was left: if the presenter has already come back to it, the question stays open.
  */
-export async function closeQuestion(s: SessionRow, opts: { onlyIfExpired?: boolean } = {}): Promise<boolean> {
-  if (!s.currentSessionQuestionId || s.questionClosedAt) return false;
-  const now = new Date();
-  if (opts.onlyIfExpired && (!s.questionClosesAt || s.questionClosesAt.getTime() > now.getTime())) return false;
-  const db = getDb();
-  await db.update(sessions).set({ questionClosedAt: now }).where(eq(sessions.id, s.id));
-  await db.update(sessionQuestions).set({ closedAt: now }).where(eq(sessionQuestions.id, s.currentSessionQuestionId));
-  return true;
+export async function closeQuestion(sessionId: number, opts: { onlyIfExpired?: boolean; onlyQuestionId?: number; slideShownAt?: number } = {}): Promise<boolean> {
+  const done = await changeSession(sessionId, (s, now) => {
+    if (s.status !== "live" || !s.currentSessionQuestionId || s.questionClosedAt) return null;
+    if (opts.onlyQuestionId && s.currentSessionQuestionId !== opts.onlyQuestionId) return null;
+    if (opts.slideShownAt && s.slideShownAt && s.slideShownAt > opts.slideShownAt) return null;
+    if (opts.onlyIfExpired && (!s.questionClosesAt || s.questionClosesAt.getTime() > now.getTime())) return null;
+    return { questionClosedAt: now };
+  });
+  if (done) await markClosed(done.before, done.now);
+  return !!done;
 }
 
-export async function endSession(s: SessionRow): Promise<void> {
-  const now = new Date();
-  const db = getDb();
-  if (s.currentSessionQuestionId && !s.questionClosedAt) {
-    await db.update(sessionQuestions).set({ closedAt: now }).where(eq(sessionQuestions.id, s.currentSessionQuestionId));
-  }
-  await db
-    .update(sessions)
-    .set({ status: "ended", endedAt: now, questionClosedAt: s.questionClosedAt ?? (s.currentSessionQuestionId ? now : null) })
-    .where(eq(sessions.id, s.id));
+export async function endSession(sessionId: number): Promise<boolean> {
+  const done = await changeSession(sessionId, (s, now) =>
+    s.status === "ended" ? null : { status: "ended", endedAt: now, questionClosedAt: s.questionClosedAt ?? (s.currentSessionQuestionId ? now : null) },
+  );
+  if (done) await markClosed(done.before, done.now);
+  return !!done;
 }
 
 /** Null when the session has been deleted in the meantime. */
@@ -284,7 +328,7 @@ export async function deleteSession(
     return { result: (await reloadSession(s.id)) ? "is_live" : "not_found", pollId: s.pollId };
   }
   // Phones and screens that were waiting are told it's over.
-  if (s.status === "lobby") await publishState({ ...s, status: "ended" });
+  if (s.status === "lobby") await publishState({ ...s, status: "ended", stateVersion: s.stateVersion + 1 });
   return { result: "deleted", pollId: s.pollId };
 }
 

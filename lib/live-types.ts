@@ -9,6 +9,8 @@ export type RegistrationMode = "anonymous" | "name" | "name_email" | "verified";
 /** What every phone and screen may see about the session right now. */
 export type PublicState = {
   sessionId: number;
+  /** Goes up with every change. Missing only on a message sent by an older version of the site. */
+  version?: number;
   code: string;
   pollName: string;
   status: "lobby" | "live" | "ended";
@@ -35,6 +37,15 @@ export type PublicState = {
     closed: boolean;
   };
 };
+
+/**
+ * False when `next` is older than what's already on screen. Messages and page requests travel
+ * separately, so "question 4 closed" can arrive after "question 5 opened".
+ */
+export function isCurrentState(shown: Pick<PublicState, "sessionId" | "version"> | null, next: Pick<PublicState, "sessionId" | "version">): boolean {
+  if (!shown || shown.sessionId !== next.sessionId || shown.version === undefined || next.version === undefined) return true;
+  return next.version >= shown.version;
+}
 
 /** A participant's own answer to the current question. */
 export type MyAnswer = { yesNo?: boolean; optionId?: number; optionIds?: number[]; value?: string } | null;

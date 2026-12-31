@@ -346,6 +346,10 @@ export const sessions = mysqlTable(
     questionClosedAt: ts("question_closed_at"),
     /** Colours and title font from the PowerPoint deck (or the Polly theme chosen there), for the presenter view. */
     theme: json("theme").$type<StageTheme>(),
+    /** Goes up with every change phones and screens need to see, so they can ignore one that arrives late. */
+    stateVersion: int("state_version", { unsigned: true }).notNull().default(0),
+    /** When the slide that opened the current question appeared, by that computer's clock (ms). Null if a person opened it. */
+    slideShownAt: bigint("slide_shown_at", { mode: "number", unsigned: true }),
     startedBy: ref("started_by").references(() => users.id, { onDelete: "set null" }),
     startedAt: ts("started_at"),
     endedAt: ts("ended_at"),

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCountdown, usePolling, useRealtime } from "@/lib/use-realtime";
-import { channels, EVENTS, type MyAnswer, type PublicState } from "@/lib/live-types";
+import { channels, EVENTS, isCurrentState, type MyAnswer, type PublicState } from "@/lib/live-types";
 import { PollyLogo } from "@/components/Logo";
 import { InfoLink } from "@/components/site/InfoLink";
 
@@ -37,7 +37,11 @@ export function PhoneApp({ code }: { code: string }) {
   /** After the session ends, the thank-you message stays even if the session is deleted. */
   const endedRef = useRef(false);
 
+  const shownRef = useRef<PublicState | null>(null);
+
   const applyState = useCallback((s: PublicState, a?: MyAnswer) => {
+    if (!isCurrentState(shownRef.current, s)) return;
+    shownRef.current = s;
     setOffset(s.serverNow - Date.now());
     // A new question clears the previous answer and messages.
     if (s.question?.id !== questionIdRef.current) {
@@ -85,7 +89,8 @@ export function PhoneApp({ code }: { code: string }) {
   }, [join]);
 
   const refresh = useCallback(async () => {
-    const res = await fetch(`/api/j/${code}/state`, { cache: "no-store" });
+    const res = await fetch(`/api/j/${code}/state`, { cache: "no-store" }).catch(() => null);
+    if (!res) return; // no signal for a moment: the next check tries again
     if (res.ok) {
       const data = await res.json();
       applyState(data.state, data.answer);
@@ -103,6 +108,16 @@ export function PhoneApp({ code }: { code: string }) {
   });
   // Without a live connection (or while reconnecting), check every 3 seconds.
   usePolling(refresh, 3000, status === "ready" && !live.connected);
+  // A live message can still go missing. Every few seconds, check that this phone has the latest
+  // change; the answer is the same for everyone, so it's a small shared request.
+  const verify = useCallback(async () => {
+    const res = await fetch(`/api/j/${code}/version`).catch(() => null);
+    if (!res) return;
+    if (res.status === 404) return void refresh();
+    const latest = res.ok ? ((await res.json().catch(() => null)) as { version?: number } | null)?.version : undefined;
+    if (latest !== undefined && latest > (shownRef.current?.version ?? 0)) void refresh();
+  }, [code, refresh]);
+  usePolling(verify, 4000, status === "ready" && live.connected && state?.status !== "ended");
   // Catch up whenever the live connection (re)opens or the phone wakes up.
   useEffect(() => {
     if (live.connected) void refresh();

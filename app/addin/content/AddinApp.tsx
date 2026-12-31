@@ -312,33 +312,55 @@ function LookPreview({ look, deckTheme, deckSupported, onRefresh }: { look: Look
 function ShowView({ config }: { config: SlideConfig | null }) {
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const headers = useRef(authHeaders()).current;
+  const onScreen = useOnScreen(config);
+  // Until PowerPoint says otherwise, assume this slide is showing.
+  const active = onScreen !== false;
 
   const theme = config ? resolveLook(config.look, config.deckTheme) : defaultTheme;
 
+  // Find or start the session. PowerPoint may load every Polly slide at once, so slides that
+  // aren't showing wait a random moment instead of all asking together.
   useEffect(() => {
-    if (!config) return;
+    if (!config || sessionId) return;
     if (!getToken()) return setProblem("Sign in to Polly on this slide while editing, then start the slideshow again.");
     // The theme goes to the session so the presenter view can match the deck.
     // The join screen's slide sets it; question slides only fill it in if it's missing.
     const body = JSON.stringify({ theme: resolveLook(config.look, config.deckTheme), primary: config.role === "join" });
-    void api<{ sessionId: number }>(`/api/addin/polls/${config.pollId}/session`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body,
-    }).then((r) => {
-      if (r.ok) setSessionId(r.data.sessionId);
-      else setProblem(r.status === 401 ? "Your Polly sign-in has expired. Sign in again while editing." : r.error);
-    });
-  }, [config]);
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const start = async (attempt: number) => {
+      const r = await api<{ sessionId: number }>(`/api/addin/polls/${config.pollId}/session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (stopped) return;
+      if (r.ok) {
+        setRetrying(false);
+        return setSessionId(r.data.sessionId);
+      }
+      if (r.status === 401) return setProblem("Your Polly sign-in has expired. Sign in again while editing.");
+      if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) return setProblem(r.error);
+      setRetrying(true);
+      timer = setTimeout(() => void start(attempt + 1), Math.min(5000, 500 * 2 ** attempt));
+    };
+    timer = setTimeout(() => void start(0), active ? 0 : 1000 + Math.random() * 7000);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [config, sessionId, active]);
 
-  const live = useLiveSession(sessionId, headers);
-  useAutoOpen(config, live);
+  const live = useLiveSession(sessionId, headers, { active, countPeople: config?.role === "join" });
+  useAutoOpen(config, sessionId, onScreen, live.control);
 
   if (!config) return <div className="addin-msg">Polly isn&apos;t set up on this slide yet. Choose a poll while editing.</div>;
   if (problem) return <div className="addin-msg">{problem}</div>;
   if (live.error === "deleted") return <div className="addin-msg">This session isn&apos;t available any more. Restart the slideshow to begin a new one.</div>;
-  if (!sessionId || !live.state) return <div className="addin-msg">Connecting to Polly…</div>;
+  if (!sessionId || !live.state) return <div className="addin-msg">{retrying ? "No connection to Polly. Trying again…" : "Connecting to Polly…"}</div>;
 
   return (
     <ThemedStage theme={theme} className="addin-stage">
@@ -347,44 +369,108 @@ function ShowView({ config }: { config: SlideConfig | null }) {
   );
 }
 
-/**
- * Watches which slide the slideshow is on. When this slide appears, its question opens
- * (timer starts); when the slideshow moves to a slide without Polly, the question closes.
- * Moving to another Polly question slide closes this one automatically when that one opens.
- */
-function useAutoOpen(config: SlideConfig | null, live: ReturnType<typeof useLiveSession>) {
-  const wasVisible = useRef(false);
-  const liveRef = useRef(live);
-  liveRef.current = live;
-
+/** Whether the slideshow is on this slide: true, false, or null while PowerPoint hasn't said. */
+function useOnScreen(config: SlideConfig | null): boolean | null {
+  const [onScreen, setOnScreen] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!config || config.role !== "question" || !config.slideId || !live.state) return;
+    if (!config?.slideId) return;
     let stopped = false;
-
-    const tick = async () => {
+    let asked = 0;
+    let answered = 0;
+    const check = async () => {
+      const mine = ++asked;
       const current = await getCurrentSlideId();
-      if (stopped || current === null) return;
-      const visible = current === config.slideId;
-      const l = liveRef.current;
-      const sq = l.questions.find((q) => q.number === config.position);
-      if (!sq || !l.state || l.state.status === "ended") return;
-      const isCurrent = l.state.question?.id === sq.id;
-      if (visible && !wasVisible.current) {
-        wasVisible.current = true;
-        // Open it unless it's already the open question (e.g. the add-in reloaded mid-question).
-        if (!isCurrent || l.state.question?.closed) await l.control({ op: "open", questionId: sq.id });
-      } else if (!visible && wasVisible.current) {
-        wasVisible.current = false;
-        if (isCurrent && l.accepting) await l.control({ op: "close", onlyQuestionId: sq.id });
-      }
+      // Ignore an answer that arrives after a newer one.
+      if (stopped || current === null || mine < answered) return;
+      answered = mine;
+      setOnScreen(current === config.slideId);
     };
-    void tick();
-    const id = setInterval(tick, 1000);
+    void check();
+    const stopTicking = everySecond(check);
+    // Ask right away when PowerPoint shows this page, rather than at the next tick.
+    const onVisible = () => void check();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
     return () => {
       stopped = true;
-      clearInterval(id);
+      stopTicking();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
     };
-    // Re-run once the question list has loaded.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config, live.state?.sessionId, live.questions.length]);
+  }, [config]);
+  return onScreen;
+}
+
+/**
+ * Calls `fn` once a second. Browsers slow the timers of a page that has been hidden for a few
+ * minutes to once a minute, which would make later slides in a long talk react late. Timers in
+ * a worker aren't slowed, so the ticks come from there when possible.
+ */
+function everySecond(fn: () => void): () => void {
+  const ms = 1000;
+  let backup: ReturnType<typeof setInterval> | undefined;
+  const useBackup = () => {
+    backup ??= setInterval(fn, ms);
+  };
+  try {
+    const src = URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`], { type: "text/javascript" }));
+    const worker = new Worker(src);
+    worker.onmessage = fn;
+    worker.onerror = useBackup;
+    return () => {
+      worker.terminate();
+      URL.revokeObjectURL(src);
+      clearInterval(backup);
+    };
+  } catch {
+    useBackup();
+    return () => clearInterval(backup);
+  }
+}
+
+/** How long a slide keeps asking when another question is in the way. */
+const KEEP_ASKING_MS = 20_000;
+
+/**
+ * Opens this slide's question when the slide appears (its timer starts) and closes it when the
+ * slideshow moves on. Each command is repeated until Polly confirms it, or until the slide changes
+ * again. That's safe: opening a question that's already open doesn't restart its timer, and
+ * closing never touches a question another slide has opened since.
+ */
+function useAutoOpen(config: SlideConfig | null, sessionId: number | null, onScreen: boolean | null, control: ReturnType<typeof useLiveSession>["control"]) {
+  const visit = useRef(0);
+  const position = config?.role === "question" ? config.position : null;
+
+  useEffect(() => {
+    if (!position || !sessionId || !onScreen) return;
+    const slideShownAt = Date.now();
+    const thisVisit = ++visit.current;
+    let opened: number | null = null;
+    let left = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const again = (run: (attempt: number) => Promise<void>, attempt: number) => {
+      timer = setTimeout(() => void run(attempt + 1), Math.min(3000, 400 * 2 ** attempt));
+    };
+    const close = async (attempt: number): Promise<void> => {
+      // Stop if the presenter has come back to this slide.
+      if (opened === null || visit.current !== thisVisit) return;
+      const done = await control({ op: "close", onlyQuestionId: opened, slideShownAt });
+      if (!done && attempt < 8) again(close, attempt);
+    };
+    const open = async (attempt: number): Promise<void> => {
+      const u = await control({ op: "open", position, slideShownAt });
+      const isOpen = u?.state.question?.number === position;
+      if (isOpen) opened = u!.state.question!.id;
+      // The slide changed while this was on its way.
+      if (left) return void close(0);
+      const givenUp = !!u && (u.state.status === "ended" || Date.now() - slideShownAt > KEEP_ASKING_MS);
+      if (!isOpen && !givenUp) again(open, attempt);
+    };
+    void open(0);
+    return () => {
+      left = true;
+      clearTimeout(timer);
+      void close(0);
+    };
+  }, [position, sessionId, onScreen, control]);
 }
