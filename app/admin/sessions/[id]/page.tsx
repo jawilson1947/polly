@@ -31,6 +31,8 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
     <>
       <p className="small"><Link href={`/admin/polls/${poll?.id}`}>← {poll?.name ?? "Poll"}</Link></p>
       <HostConsole
+        // Start fresh after a reopen.
+        key={session.reopenedAt?.getTime() ?? 0}
         sessionId={session.id}
         joinUrl={joinUrl}
         qrSvg={qrSvg}
@@ -42,7 +44,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           timerSeconds: q.timerEnabled ? q.timerSeconds : null,
         }))}
         initial={{ ok: true, state, results, joined: await joinedCount(session.id) }}
-        canDelete={mayDeleteSession(ctx.role, ctx.user.id, session.startedBy)}
+        canManage={mayDeleteSession(ctx.role, ctx.user.id, session.startedBy)}
         startedAt={session.startedAt?.getTime() ?? null}
       />
       {poll && session.status !== "ended" && <ShareSection folded pollId={poll.id} pollName={poll.name} tenantId={ctx.tenant.id} organization={ctx.tenant.name} />}

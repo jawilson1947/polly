@@ -353,6 +353,10 @@ export const sessions = mysqlTable(
     startedBy: ref("started_by").references(() => users.id, { onDelete: "set null" }),
     startedAt: ts("started_at"),
     endedAt: ts("ended_at"),
+    /** When an ended session was last reopened. */
+    reopenedAt: ts("reopened_at"),
+    /** How many times it was reopened with the answers cleared, so phones know to forget theirs. */
+    clearCount: int("clear_count", { unsigned: true }).notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [

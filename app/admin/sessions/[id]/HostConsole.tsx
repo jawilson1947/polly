@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useCountdown, usePolling, useRealtime } from "@/lib/use-realtime";
-import { channels, EVENTS, type AnswerType, type LiveResults, type PublicState } from "@/lib/live-types";
+import { channels, EVENTS, isCurrentState, type AnswerType, type LiveResults, type PublicState } from "@/lib/live-types";
 import { deleteSessionAction, sessionControlAction } from "../actions";
 import { ConfirmButton } from "@/components/forms";
+import { ReopenButton } from "../ReopenButton";
 import { deleteSessionWarning, isDeletable } from "@/lib/session-delete";
 import type { ConsoleUpdate } from "@/lib/session-control";
 import { Results } from "@/components/live/Results";
@@ -19,7 +20,7 @@ export function HostConsole({
   qrSvg,
   questions,
   initial,
-  canDelete,
+  canManage,
   startedAt,
 }: {
   sessionId: number;
@@ -27,8 +28,8 @@ export function HostConsole({
   qrSvg: string;
   questions: QuestionItem[];
   initial: ConsoleUpdate;
-  /** Whether this person may delete the session (it must not be live either). */
-  canDelete: boolean;
+  /** Whether this person may delete the session or reopen it. */
+  canManage: boolean;
   startedAt: number | null;
 }) {
   const [gone, setGone] = useState(false);
@@ -47,10 +48,14 @@ export function HostConsole({
     else if (res.status === 404) setGone(true);
   };
 
+  const shown = useRef<PublicState>(initial.state);
   const applyState = useCallback((s: PublicState) => {
+    if (!isCurrentState(shown.current, s)) return false;
+    shown.current = s;
     setOffset(s.serverNow - Date.now());
     setState(s);
     setResults((r) => (r && s.question && r.sessionQuestionId === s.question.id ? r : null));
+    return true;
   }, []);
   const applyResults = useCallback((r: LiveResults) => {
     setResults((cur) => (state.question && r.sessionQuestionId !== state.question.id ? cur : r));
@@ -58,8 +63,7 @@ export function HostConsole({
 
   const apply = (u: ConsoleUpdate | null) => {
     if (!u) return;
-    applyState(u.state);
-    setResults(u.results);
+    if (applyState(u.state)) setResults(u.results);
     setJoined(u.joined);
   };
 
@@ -80,7 +84,7 @@ export function HostConsole({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
   // Without Ably, poll for results every 2 s; the joined count refreshes every 10 s either way.
-  usePolling(refresh, live.connected ? 10000 : 2000, state.status !== "ended" && !gone);
+  usePolling(refresh, state.status === "ended" ? 20_000 : live.connected ? 10_000 : 2000, !gone);
 
   const q = state.question;
   const secondsLeft = useCountdown(q && !q.closed ? q.closesAt : null, offset);
@@ -148,12 +152,15 @@ export function HostConsole({
           ) : (
             <span className={`badge ${state.status === "live" ? "badge-ok" : ""}`}>{state.status === "live" ? "Live" : "Waiting to start"}</span>
           )}
+          {ended && canManage && (
+            <ReopenButton sessionId={sessionId} code={state.code} className="btn">Reopen session</ReopenButton>
+          )}
           {!ended && (
             <ConfirmButton message="End this session? Participants will see that it has ended." onConfirm={() => void end()} busy={ending}>
               {ending ? "Ending…" : "End session"}
             </ConfirmButton>
           )}
-          {canDelete && isDeletable(state.status) && (
+          {canManage && isDeletable(state.status) && (
             <form action={deleteSessionAction}>
               <input type="hidden" name="sessionId" value={sessionId} />
               <ConfirmButton
@@ -172,8 +179,8 @@ export function HostConsole({
         </div>
       </div>
 
-      {!canDelete && isDeletable(state.status) && (
-        <p className="small muted">Only an organization admin or the person who started this session can delete it.</p>
+      {!canManage && isDeletable(state.status) && (
+        <p className="small muted">Only an organization admin or the person who started this session can reopen or delete it.</p>
       )}
       {endError && !ended && <p className="alert alert-error" role="alert">{endError}</p>}
 
@@ -236,9 +243,9 @@ export function HostConsole({
             </div>
           ) : (
             <div className="card stack">
-              <h2 className="current-prompt">{ended ? "Session ended" : "Waiting room"}</h2>
+              <h2 className="current-prompt">{ended ? "Session ended" : state.status === "live" ? "No question open" : "Waiting room"}</h2>
               <p className="muted">
-                {ended ? "Results are saved. Choose a question below to see its results." : "Show the QR code or the code above. When people have joined, start the first question."}
+                {ended ? "Results are saved. Choose a question below to see its results." : state.status === "live" ? "Open any question from the list below, or show its slide in PowerPoint." : "Show the QR code or the code above. When people have joined, start the first question."}
               </p>
               {ended && review && (
                 <div className="stack">

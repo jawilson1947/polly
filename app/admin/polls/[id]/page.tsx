@@ -6,6 +6,7 @@ import { deleteSessionAction, startSessionAction } from "../../sessions/actions"
 import { deleteSessionWarning, isDeletable, mayDeleteSession } from "@/lib/session-delete";
 import { PollEditor } from "../PollEditor";
 import { ConfirmButton } from "@/components/forms";
+import { ReopenButton } from "../../sessions/ReopenButton";
 import { ShareSection } from "@/components/share/ShareSection";
 import { deletePollAction, duplicatePollAction } from "../../actions";
 
@@ -53,7 +54,8 @@ export default async function EditPollPage({
       )}
       {notice === "session_deleted" && <p className="alert alert-ok">Session deleted.</p>}
       {notice === "session_is_live" && <p className="alert alert-error">That session is live. Open its console and end it before deleting it.</p>}
-      {notice === "session_not_allowed" && <p className="alert alert-error">Only an organization admin or the person who started a session can delete it.</p>}
+      {notice === "session_not_allowed" && <p className="alert alert-error">Only an organization admin or the person who started a session can reopen or delete it.</p>}
+      {notice === "session_other_open" && <p className="alert alert-error">This poll already has a session open. End that one first, then reopen the older one.</p>}
       {notice === "session_not_found" && <p className="alert alert-error">That session no longer exists. It may already have been deleted.</p>}
       {notice === "no_questions" && <p className="alert alert-error">Add at least one question and save before starting a session.</p>}
       {poll.questions.length > 0 ? (
@@ -79,6 +81,11 @@ export default async function EditPollPage({
                   <td>
                     <div className="row">
                       <Link href={`/admin/sessions/${s.id}`}>{s.status === "ended" ? "View results" : "Open console"}</Link>
+                      {s.status === "ended" && mayDeleteSession(ctx.role, ctx.user.id, s.startedBy) && (
+                        <ReopenButton sessionId={s.id} code={s.joinCode} className="btn-link small">
+                          Reopen<span className="sr-only"> session {s.joinCode}</span>
+                        </ReopenButton>
+                      )}
                       {isDeletable(s.status) && mayDeleteSession(ctx.role, ctx.user.id, s.startedBy) && (
                         <form action={deleteSessionAction}>
                           <input type="hidden" name="sessionId" value={s.id} />
@@ -98,7 +105,7 @@ export default async function EditPollPage({
             </tbody>
           </table>
           {pastSessions.some((s) => isDeletable(s.status) && !mayDeleteSession(ctx.role, ctx.user.id, s.startedBy)) && (
-            <p className="small muted">You can delete the sessions you started. An organization admin can delete the others.</p>
+            <p className="small muted">You can reopen or delete the sessions you started. An organization admin can do that for the others.</p>
           )}
           {sessionCount > pastSessions.length && (
             <p className="small">

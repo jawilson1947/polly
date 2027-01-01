@@ -3,6 +3,15 @@
 A log of each phase and change to Polly, newest first. Dates are US Central time.
 The full plan and decisions are in the claude.ai project "Polly - Interactive polling API for Power Point" (`Polly_Development_Plan.md`).
 
+## 2027-01-01
+
+### Reopen an ended session
+- **Database change:** run `npm run db:migrate` before pushing (`0009_session_reopen_clear`).
+- **Reopen** an ended session from the poll's Sessions list or its results page, with no time limit. Choose **Leave everything as it is** (keeps the answers and the last question, closed) or **Clear the board** (permanently erases every answer). People and the join code stay either way.
+- It's refused while the poll has another session open. Facilitators can reopen sessions they started; admins can reopen any.
+- Phones still showing the thank-you page come back by themselves.
+- Slideshows and shared links now use the same rule to choose a session: started, reopened or used in the last 12 hours.
+
 ## 2026-12-31
 
 ### Questions reliably follow the slides

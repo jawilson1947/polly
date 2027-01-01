@@ -40,12 +40,18 @@ export function PhoneApp({ code }: { code: string }) {
   const shownRef = useRef<PublicState | null>(null);
 
   const applyState = useCallback((s: PublicState, a?: MyAnswer) => {
-    if (!isCurrentState(shownRef.current, s)) return;
+    const before = shownRef.current;
+    if (!isCurrentState(before, s)) return;
     shownRef.current = s;
     setOffset(s.serverNow - Date.now());
     // A new question clears the previous answer and messages.
     if (s.question?.id !== questionIdRef.current) {
       questionIdRef.current = s.question?.id ?? null;
+      setAnswer(a ?? null);
+      setNotice(null);
+      setError(null);
+    } else if (before && before.round !== s.round) {
+      // The facilitator cleared everyone's answers.
       setAnswer(a ?? null);
       setNotice(null);
       setError(null);
@@ -81,6 +87,20 @@ export function PhoneApp({ code }: { code: string }) {
     [code, applyState],
   );
 
+  // A session that had ended was reopened: join again, which also covers someone who
+  // first opened the page after it ended.
+  const wasEnded = useRef(false);
+  const [rejoins, setRejoins] = useState(0);
+  useEffect(() => {
+    if (!state) return;
+    if (state.status === "ended") {
+      wasEnded.current = true;
+    } else if (wasEnded.current) {
+      wasEnded.current = false;
+      void join().then(() => setRejoins((n) => n + 1), () => { wasEnded.current = true; });
+    }
+  }, [state, join]);
+
   const joinedOnce = useRef(false);
   useEffect(() => {
     if (joinedOnce.current) return;
@@ -101,7 +121,7 @@ export function PhoneApp({ code }: { code: string }) {
   }, [code, applyState]);
 
   const live = useRealtime({
-    authUrl: status === "ready" ? `/api/realtime/token?code=${code}` : null,
+    authUrl: status === "ready" ? `/api/realtime/token?code=${code}${rejoins ? `&again=${rejoins}` : ""}` : null,
     subscriptions: state ? [{ channel: channels.state(state.sessionId), event: EVENTS.state, onMessage: (d) => applyState(d as PublicState) }] : [],
     presenceChannel: state ? channels.state(state.sessionId) : undefined,
     enterPresence: true,
@@ -118,6 +138,8 @@ export function PhoneApp({ code }: { code: string }) {
     if (latest !== undefined && latest > (shownRef.current?.version ?? 0)) void refresh();
   }, [code, refresh]);
   usePolling(verify, 4000, status === "ready" && live.connected && state?.status !== "ended");
+  // An ended session may be reopened. Check now and then, in case the live message doesn't arrive.
+  usePolling(verify, 20_000, status === "ready" && state?.status === "ended");
   // Catch up whenever the live connection (re)opens or the phone wakes up.
   useEffect(() => {
     if (live.connected) void refresh();
@@ -179,7 +201,7 @@ export function PhoneApp({ code }: { code: string }) {
       ) : !q ? (
         <div className="phone-center">
           <h1>You&apos;re in</h1>
-          <p className="muted">The first question will appear here when the facilitator starts it.</p>
+          <p className="muted">Questions will appear here when the facilitator starts them.</p>
           <div className="pulse" aria-hidden />
         </div>
       ) : (
@@ -228,10 +250,10 @@ export function PhoneApp({ code }: { code: string }) {
           )}
 
           {q.answerType === "value_multi" && (
-            <MultiAnswer key={q.id} q={q} answer={answer} disabled={!open || sending} onSubmit={(optionIds) => submit({ optionIds })} />
+            <MultiAnswer key={`${q.id}-${state.round ?? 0}`} q={q} answer={answer} disabled={!open || sending} onSubmit={(optionIds) => submit({ optionIds })} />
           )}
 
-          {q.answerType === "value_text" && <TypedAnswer key={q.id} q={q} answer={answer} disabled={!open || sending} onSubmit={(value) => submit({ value })} />}
+          {q.answerType === "value_text" && <TypedAnswer key={`${q.id}-${state.round ?? 0}`} q={q} answer={answer} disabled={!open || sending} onSubmit={(value) => submit({ value })} />}
 
           {error && <p className="alert alert-error" role="alert">{error}</p>}
           {!open ? (

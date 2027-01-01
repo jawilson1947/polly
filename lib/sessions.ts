@@ -1,6 +1,6 @@
 import "server-only";
 import { sameTheme, type StageTheme } from "@/lib/themes";
-import { and, asc, count, desc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, ne, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { polls, questionOptions, questions, responseChoices, responses, sessionQuestions, sessions } from "@/db/schema";
 import { ablyRest } from "@/lib/realtime";
@@ -78,11 +78,25 @@ export async function startSession(tenantId: number, userId: number, pollId: num
 }
 
 /** How long an unfinished session is reused when a slideshow starts again. */
-export const REUSE_HOURS = 12;
+const REUSE_HOURS = 12;
 
 /**
- * For the PowerPoint add-in: returns the poll's session that's still running (started in
- * the last 12 hours and not ended), or starts one. Every Polly slide in the deck calls this
+ * A poll's sessions that slides and shared links lead to: not ended, and started, reopened or
+ * used in the last 12 hours. Older ones were left open by mistake.
+ */
+export const inUse = (pollId: number) => {
+  const since = new Date(Date.now() - REUSE_HOURS * 3600_000);
+  return and(
+    eq(sessions.pollId, pollId),
+    ne(sessions.status, "ended"),
+    or(gt(sessions.createdAt, since), gt(sessions.reopenedAt, since), gt(sessions.questionOpenedAt, since)),
+  );
+};
+/** If there are several, the one started or reopened last. */
+export const latestFirst = desc(sql`COALESCE(${sessions.reopenedAt}, ${sessions.createdAt})`);
+
+/**
+ * For the PowerPoint add-in: returns the poll's session that's still running, or starts one. Every Polly slide in the deck calls this
  * when the slideshow starts; the row lock makes sure they all get the same session.
  */
 export async function getOrStartSession(tenantId: number, userId: number, pollId: number): Promise<number | "not_found" | "no_questions"> {
@@ -97,13 +111,7 @@ export async function getOrStartSession(tenantId: number, userId: number, pollId
           .for("update")
           .limit(1);
         if (!poll) return "not_found" as const;
-        const since = new Date(Date.now() - REUSE_HOURS * 3600_000);
-        const [open] = await tx
-          .select({ id: sessions.id })
-          .from(sessions)
-          .where(and(eq(sessions.pollId, poll.id), sql`${sessions.status} <> 'ended'`, gt(sessions.createdAt, since)))
-          .orderBy(desc(sessions.id))
-          .limit(1);
+        const [open] = await tx.select({ id: sessions.id }).from(sessions).where(inUse(poll.id)).orderBy(latestFirst, desc(sessions.id)).limit(1);
         if (open) return open.id;
         return insertSession(tx, tenantId, userId, poll);
       });
@@ -176,6 +184,7 @@ export async function buildPublicState(s: SessionRow): Promise<PublicState> {
   return {
     sessionId: s.id,
     version: s.stateVersion,
+    round: s.clearCount,
     code: s.joinCode,
     pollName: poll?.name ?? "Poll",
     status: s.status,
@@ -290,6 +299,45 @@ export async function endSession(sessionId: number): Promise<boolean> {
   );
   if (done) await markClosed(done.before, done.now);
   return !!done;
+}
+
+export type ReopenResult = "reopened" | "not_ended" | "other_open";
+
+/**
+ * Makes an ended session live again, with its join code. Either everything is as it was when it
+ * ended, showing the last question closed, or the board is cleared: every answer is permanently
+ * erased and no question is showing. People stay joined either way.
+ * Refuses if the poll has another session in use, because slides and phones could split between them.
+ */
+export async function reopenSession(s: Pick<SessionRow, "id" | "pollId">, opts: { clear: boolean }): Promise<ReopenResult> {
+  return getDb().transaction(async (tx) => {
+    // The same lock a slideshow takes when it looks for a session, so both can't decide at once.
+    await tx.select({ id: polls.id }).from(polls).where(eq(polls.id, s.pollId)).for("update");
+    const [other] = await tx.select({ id: sessions.id }).from(sessions).where(and(inUse(s.pollId), ne(sessions.id, s.id))).limit(1);
+    if (other) return "other_open";
+    const [now] = await tx.select({ status: sessions.status }).from(sessions).where(eq(sessions.id, s.id)).for("update");
+    if (now?.status !== "ended") return "not_ended";
+    // An ended session takes no answers, so nothing new can slip in while these are erased.
+    if (opts.clear) await tx.delete(responses).where(eq(responses.sessionId, s.id));
+    await tx
+      .update(sessions)
+      .set({
+        status: "live",
+        endedAt: null,
+        reopenedAt: new Date(),
+        slideShownAt: null,
+        stateVersion: sql`${sessions.stateVersion} + 1`,
+        ...(opts.clear && {
+          clearCount: sql`${sessions.clearCount} + 1`,
+          currentSessionQuestionId: null,
+          questionOpenedAt: null,
+          questionClosesAt: null,
+          questionClosedAt: null,
+        }),
+      })
+      .where(eq(sessions.id, s.id));
+    return "reopened";
+  });
 }
 
 /** Null when the session has been deleted in the meantime. */

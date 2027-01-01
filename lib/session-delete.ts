@@ -2,7 +2,7 @@
 
 export type SessionStatus = "lobby" | "live" | "ended";
 
-/** Organization admins may delete any session; facilitators only the ones they started. */
+/** Who may delete a session or reopen it. Organization admins may for any session; facilitators only the ones they started. */
 export function mayDeleteSession(role: "admin" | "facilitator", userId: number, startedBy: number | null): boolean {
   return role === "admin" || startedBy === userId;
 }

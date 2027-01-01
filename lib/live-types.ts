@@ -11,6 +11,8 @@ export type PublicState = {
   sessionId: number;
   /** Goes up with every change. Missing only on a message sent by an older version of the site. */
   version?: number;
+  /** Goes up when the answers are cleared, so a phone forgets the one it shows. */
+  round?: number;
   code: string;
   pollName: string;
   status: "lobby" | "live" | "ended";

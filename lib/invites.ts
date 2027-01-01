@@ -1,9 +1,9 @@
 import "server-only";
-import { and, desc, eq, gt, isNull, ne, or } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { polls, sessions } from "@/db/schema";
 import { CODE_RE, normalizeCode, randomCode } from "@/lib/session-rules";
-import { REUSE_HOURS } from "@/lib/sessions";
+import { inUse, latestFirst } from "@/lib/sessions";
 
 /**
  * A poll's permanent link, /p/{code}. Unlike a session's join code, it lasts as long as the
@@ -34,14 +34,7 @@ export async function findInvite(raw: string): Promise<{ code: string; pollName:
   const db = getDb();
   const [poll] = await db.select({ id: polls.id, name: polls.name }).from(polls).where(eq(polls.inviteCode, code)).limit(1);
   if (!poll) return null;
-  // The same rule the slideshow uses to pick a session, so both end up in the same one. A session
-  // that was set up earlier also counts once it has been used recently. Older ones were left open by mistake.
-  const since = new Date(Date.now() - REUSE_HOURS * 3600_000);
-  const [open] = await db
-    .select({ joinCode: sessions.joinCode })
-    .from(sessions)
-    .where(and(eq(sessions.pollId, poll.id), ne(sessions.status, "ended"), or(gt(sessions.createdAt, since), gt(sessions.questionOpenedAt, since))))
-    .orderBy(desc(sessions.id))
-    .limit(1);
+  // The same rule the slideshow uses to pick a session, so both end up in the same one.
+  const [open] = await db.select({ joinCode: sessions.joinCode }).from(sessions).where(inUse(poll.id)).orderBy(latestFirst, desc(sessions.id)).limit(1);
   return { code, pollName: poll.name, joinCode: open?.joinCode ?? null };
 }

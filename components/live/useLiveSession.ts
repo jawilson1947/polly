@@ -29,6 +29,7 @@ export function useLiveSession(sessionId: number | null, headers?: Record<string
 
   const applyState = useCallback((s: PublicState) => {
     if (!isCurrentState(shown.current, s)) return false;
+    if (shown.current && shown.current.round !== s.round) setResults(null);
     shown.current = s;
     setOffset(s.serverNow - Date.now());
     setState(s);
@@ -91,7 +92,7 @@ export function useLiveSession(sessionId: number | null, headers?: Record<string
     watchPresence: true,
   });
   // Asks for the question list again if the first request for it failed.
-  usePolling(() => void refresh(questions.length === 0), live.connected ? 5000 : 2000, active && !!sessionId && state?.status !== "ended" && error !== "deleted");
+  usePolling(() => void refresh(questions.length === 0), state?.status === "ended" ? 20_000 : live.connected ? 5000 : 2000, active && !!sessionId && error !== "deleted");
 
   const control = useCallback(
     async (cmd: ControlCommand) => {

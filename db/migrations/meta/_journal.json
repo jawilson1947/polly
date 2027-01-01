@@ -64,6 +64,13 @@
       "when": 1798698492504,
       "tag": "0008_session_state_version",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1798790277540,
+      "tag": "0009_session_reopen_clear",
+      "breakpoints": true
     }
   ]
 }
